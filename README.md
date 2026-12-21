@@ -55,3 +55,9 @@ Session 4 — Codex implemented and tested the account API and browser forms. Fi
 Open the [live app](https://twiggy-genie-snowy.vercel.app/) and choose **Try as guest**. A private sample profile opens without credentials. Access ends on sign-out or session expiry (up to 24 hours). Expired guest rows are removed on the next guest creation. Use email signup for a reusable account.
 
 Session 5 — Codex added guest access and tested session isolation and revocation.
+
+## Live MCP verification
+
+On Linux or macOS, run `npm run test:live` after installing dependencies. This calls the public Vercel deployment with the official MCP TypeScript SDK client. Each run creates two synthetic evaluation users and places and cancels one simulated order. The test expects the Pune demo fixtures.
+
+Session 6 — Codex extended the HTTP test and verified all eight tools against production. One integration scenario passed, including denied anonymous access, dietary and budget restrictions, checkout confirmation, replay rejection and isolation. This is separate from the organizer's intent evaluation.

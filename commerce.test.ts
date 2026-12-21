@@ -44,14 +44,17 @@ test("edits, expiry, extra approval and lifecycle", () => {
   assert.throws(() => c.track(order.orderId, true));
 });
 test("HTTP MCP checkout and isolation", async (t) => {
-  const http = app.listen(0, "127.0.0.1");
-  t.after(() => {
-    http.close();
-  });
-  await once(http, "listening");
-  const addr = http.address();
-  assert.ok(addr && typeof addr === "object");
-  const base = "http://127.0.0.1:" + addr.port;
+  let base = process.env.TWIGGY_TEST_URL;
+  if (!base) {
+    const http = app.listen(0, "127.0.0.1");
+    t.after(() => {
+      http.close();
+    });
+    await once(http, "listening");
+    const addr = http.address();
+    assert.ok(addr && typeof addr === "object");
+    base = "http://127.0.0.1:" + addr.port;
+  }
   assert.equal((await fetch(base + "/mcp", { method: "POST" })).status, 401);
   async function connect() {
     const { token } = await (
@@ -78,6 +81,14 @@ test("HTTP MCP checkout and isolation", async (t) => {
     b = await connect();
   assert.ok((await a("search_restaurants")).structuredContent);
   assert.ok((await a("get_menu", { restaurantId: "demo" })).structuredContent);
+  for (const [dishId, quantity] of [
+    ["poha", 1],
+    ["chicken", 1],
+    ["dal", 2],
+  ]) {
+    assert.equal((await a("add_to_cart", { dishId, quantity })).isError, true);
+  }
+  assert.equal((await a("view_cart")).structuredContent?.total, 0);
   assert.equal(
     (await a("add_to_cart", { dishId: "dal", quantity: 1 })).structuredContent
       ?.total,
@@ -93,6 +104,8 @@ test("HTTP MCP checkout and isolation", async (t) => {
   const orderId = (await a("place_order", { confirmationId })).structuredContent
     ?.orderId;
   assert.ok(orderId);
+  assert.ok((await a("track_order", { orderId })).structuredContent?.status);
+  assert.equal((await b("cancel_order", { orderId })).isError, true);
   assert.equal((await a("place_order", { confirmationId })).isError, true);
   assert.equal((await b("track_order", { orderId })).isError, true);
   assert.equal(
