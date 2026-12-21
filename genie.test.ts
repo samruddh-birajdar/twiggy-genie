@@ -49,7 +49,44 @@ test(
       assert.match(await send("yes"), /preview/);
       assert.match(await send("Add one dal to my cart"), /180/);
       assert.match(await send("make it two"), /330/);
-      assert.match(await send("yes"), /order placed/);
+      const placed = await send("yes");
+      assert.match(placed, /order placed/);
+      const id = placed.split(" ").at(-1);
+      async function events(session: string) {
+        const r = await fetch(base + "/api/orders/events", {
+          headers: { cookie: session },
+          signal: AbortSignal.timeout(12000),
+        });
+        assert.equal(r.status, 200);
+        const reader = r.body!.pipeThrough(new TextDecoderStream()).getReader();
+        let data = "";
+        try {
+          while (!data.includes("\n\n")) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            data += value;
+          }
+          return JSON.parse(data.split("data: ")[1].split("\n")[0]);
+        } finally {
+          await reader.cancel();
+        }
+      }
+      const orders = await events(cookie);
+      assert.equal(orders[0].orderId, id);
+      assert.equal(orders[0].receipt.total, 330);
+      const owner = cookie;
+      cookie = (await post("auth/guest", {})).headers
+        .get("set-cookie")!
+        .split(";")[0];
+      try {
+        assert.deepEqual(await events(cookie), []);
+      } finally {
+        await post("auth/logout", {});
+        cookie = owner;
+      }
+      assert.match(await send("track order " + id), /placed|accepted/);
+      assert.match(await send("cancel order " + id), /cancelled/);
+      assert.equal((await events(cookie))[0].status, "CANCELLED");
       assert.match(await send("yes"), /preview/);
     } finally {
       await post("auth/logout", {});

@@ -24,3 +24,7 @@ twiggy_accounts references twiggy_users one-to-one. Only registered users have a
 ## Genie
 
 The browser sends a session cookie to Express. Genie connects an MCP SDK client to the same server factory as /mcp using an in-process transport. This avoids another public HTTP round trip. The server reads the cart and eligible menu through tools. Groq (openai/gpt-oss-120b) streams a reply or requests one cart edit or preview. The server validates edits and renders the receipt from preview_order. Only explicit user confirmation with a valid preview ID can invoke place_order. Above ₹2,000, Genie stores the first approval on that preview and asks again. Cart edits invalidate the preview. Recent chat history is held in the browser and never authorizes checkout.
+
+## Order events
+
+GET /api/orders/events uses the session cookie to return the latest three orders plus any other active orders. A short Server-Sent Events stream samples the simulated lifecycle every seven seconds. EventSource reconnects while orders are active. The client stops listening on sign-out or when all orders are terminal. Explicit track and cancel commands use the MCP tools.

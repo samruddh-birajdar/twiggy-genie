@@ -54,6 +54,28 @@ export function chat(
         .toLowerCase()
         .replace(/[.!]+$/, "")
         .trim();
+      const command = /^(track|cancel) (?:order )?([a-f0-9-]+)$/.exec(answer);
+      if (command && z.uuid().safeParse(command[2]).success) {
+        const order = await call(
+          command[1] === "track" ? "track_order" : "cancel_order",
+          { orderId: command[2] },
+        );
+        emit({
+          text:
+            "Order " +
+            command[2].slice(0, 8) +
+            " · " +
+            String(order.status).replaceAll("_", " ").toLowerCase(),
+          refreshOrders: true,
+        });
+        return;
+      }
+      if (/^(cancel|track|where is my order)/.test(answer)) {
+        emit({
+          text: "Use the order panel below to check progress or cancel before preparation starts.",
+        });
+        return;
+      }
       if (["yes", "yes again"].includes(answer)) {
         if (!confirmationId) {
           emit({ text: "Ask me to preview your cart before confirming." });

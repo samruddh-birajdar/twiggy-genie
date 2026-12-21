@@ -28,6 +28,9 @@ function show(next, user) {
   confirmationId = undefined;
   history = [];
   thread.replaceChildren();
+  stopTracking();
+  $("#orders").replaceChildren();
+  lastStatus.clear();
   mode = next;
   form.reset();
   $("#cart-warning").hidden = mode !== "profile";
@@ -168,7 +171,11 @@ $("#edit").onclick = () => {
 };
 async function openDemo(change = {}) {
   if (change.dishId) confirmationId = undefined;
-  const { items, cart, budget, fee } = await request("demo", "POST", change);
+  const { items, cart, budget, fee, hasOrders } = await request(
+    "demo",
+    "POST",
+    change,
+  );
   $("#details").hidden = submit.hidden = true;
   $("#chat").hidden = menuPanel.hidden = $("#edit").hidden = false;
   $("h1").textContent = "Demo Kitchen";
@@ -219,6 +226,7 @@ async function openDemo(change = {}) {
       " left"
     : "Your cart is empty · ₹" + budget + " budget";
   menuPanel.append(summary);
+  if (hasOrders && !source) trackOrders();
 }
 function bubble(tag, text) {
   const el = document.createElement(tag);
@@ -272,6 +280,7 @@ $("#send").onclick = () =>
         buffer = lines.pop();
         for (const line of lines) {
           const event = JSON.parse(line);
+          if (event.refreshOrders) stopTracking();
           if (event.tool) calls.push(event.tool);
           trace.textContent = calls.join(" → ");
           if (event.text) response.textContent += event.text;
@@ -296,4 +305,81 @@ $("#send").onclick = () =>
       if (mode === "profile") await openDemo();
     }
   });
+
+let source;
+const lastStatus = new Map();
+const stages = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+];
+function stopTracking() {
+  source?.close();
+  source = undefined;
+}
+function trackOrders() {
+  const stream = new EventSource("/api/orders/events");
+  source = stream;
+  stream.addEventListener("expired", () => {
+    stopTracking();
+    show("login");
+  });
+  stream.onmessage = ({ data }) => {
+    if (source !== stream) return;
+    const list = JSON.parse(data);
+    const panel = $("#orders");
+    panel.replaceChildren();
+    let active = false;
+    for (const { orderId, status, receipt } of list) {
+      const label = status.replaceAll("_", " ").toLowerCase();
+      const title = "Order " + orderId.slice(0, 8) + " · " + label;
+      if (
+        status !== "CANCELLED" &&
+        lastStatus.has(orderId) &&
+        lastStatus.get(orderId) !== status
+      )
+        bubble("p", title);
+      lastStatus.set(orderId, status);
+      const card = document.createElement("article");
+      const heading = document.createElement("strong");
+      heading.textContent = title;
+      const summary = document.createElement("small");
+      summary.textContent =
+        receipt.lines.map((l) => l.quantity + " × " + l.name).join(", ") +
+        " · ₹" +
+        receipt.total;
+      card.append(heading, summary);
+      const step = stages.indexOf(status);
+      if (step >= 0) {
+        const progress = document.createElement("progress");
+        progress.max = stages.length;
+        progress.value = step + 1;
+        progress.setAttribute("aria-label", title);
+        card.append(progress);
+      }
+      if (step >= 0 && step < 4) active = true;
+      if (step === 0 || step === 1) {
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.textContent = "Cancel order";
+        cancel.onclick = () => {
+          if (
+            $("#send").disabled ||
+            !confirm("Cancel simulated order " + orderId.slice(0, 8) + "?")
+          )
+            return;
+          const draft = promptBox.value;
+          promptBox.value = "cancel order " + orderId;
+          $("#send").click();
+          promptBox.value = draft;
+        };
+        card.append(cancel);
+      }
+      panel.append(card);
+    }
+    if (!active) stopTracking();
+  };
+}
 busy(load);

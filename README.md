@@ -69,3 +69,9 @@ Set GROQ_API_KEY in the ignored .env alongside DATABASE_URL. Start with npm star
 POST /api/chat accepts the current message and up to six recent messages. The response streams newline-delimited JSON with tool names, answer fragments and preview IDs. Messages and eligible dish/cart data go to Groq. Keep personal data out of chat. Rate limits are per instance.
 
 Session 7 — Codex integrated Groq and the MCP SDK, added checkout approval checks and ran seven local tests with Neon and synthetic orders. Run the opt-in model test with `TEST_GENIE=local node --env-file=.env --test genie.test.ts` against a test database. This consumes API quota.
+
+## Live order tracking
+
+After confirmation the order panel shows the receipt and delivery progress. Each simulated stage lasts one minute. Cancel before preparation using the button or send `cancel order <full order ID>`. Use `track order <full order ID>` to check status.
+
+Session 8 — Codex added session-scoped order events, progress and cancellation. The first post-deploy tracking test got a generic menu reply. A rerun passed, and browser testing confirmed placement and cancellation. These synthetic checks do not replace the official evaluation.

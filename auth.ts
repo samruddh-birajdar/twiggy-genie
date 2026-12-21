@@ -1,3 +1,4 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { allowed, menu, shop, eta } from "./commerce.ts";
 import { randomUUID } from "node:crypto";
 import express from "express";
@@ -128,6 +129,46 @@ export function accounts(db?: ReturnType<typeof database>) {
     await sql`UPDATE twiggy_users SET expires_at=now(),confirmation=NULL WHERE token_hash=${res.locals.key}`;
     res.clearCookie(cookie, options).sendStatus(204);
   });
+  // A short stream fits serverless hosts. EventSource reconnects for active orders.
+  router.get("/orders/events", async (req, res) => {
+    res.set({
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "private, no-store, no-transform",
+    });
+    const stop = new AbortController();
+    res.once("close", () => stop.abort());
+    let last = "";
+    for (let i = 0; i < 4 && !stop.signal.aborted; i++) {
+      try {
+        const { orders } = (await db.run(req.cookies[cookie], ({ c }) => {
+          const recent = c
+            .state()
+            .orders.sort((a, b) => b[1].created - a[1].created);
+          return {
+            orders: recent
+              .map(([id]) => c.track(id))
+              .filter(
+                (o, index) =>
+                  index < 3 || !["CANCELLED", "DELIVERED"].includes(o.status),
+              ),
+          };
+        })) as { orders: { status: string }[] };
+        const data = JSON.stringify(orders);
+        if (last !== data) res.write("retry: 3000\ndata: " + data + "\n\n");
+        else res.write(": heartbeat\n\n");
+        last = data;
+        if (orders.every((o) => ["DELIVERED", "CANCELLED"].includes(o.status)))
+          break;
+      } catch (e) {
+        if (e instanceof Error && e.message === "Expired session")
+          res.write("event: expired\ndata: {}\n\n");
+        break;
+      }
+      if (i < 3)
+        await delay(7000, undefined, { signal: stop.signal }).catch(() => {});
+    }
+    res.end();
+  });
   router.post("/demo", async (req, res) => {
     const input = z
       .union([
@@ -157,6 +198,7 @@ export function accounts(db?: ReturnType<typeof database>) {
           cart,
           budget: p.budget,
           fee: shop.fee,
+          hasOrders: c.state().orders.length > 0,
         };
       });
       res.json(result);

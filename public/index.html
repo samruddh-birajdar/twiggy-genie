@@ -173,6 +173,24 @@
       display: block;
       overflow-wrap: anywhere;
     }
+    #orders article {
+      padding: 16px;
+      border: 1px solid #d4dece;
+      border-radius: 18px;
+      margin-bottom: 12px;
+    }
+    #orders progress {
+      width: 100%;
+      accent-color: #254531;
+    }
+    #orders button {
+      background: #fff3e8;
+      color: #94341a;
+    }
+    #orders small {
+      display: block;
+      margin: 8px 0;
+    }
   </style>
   <main>
     <header>✳ Twiggy Genie</header>
@@ -197,6 +215,7 @@
           /><button type="button" id="send">Send</button>
         </div>
       </section>
+      <section id="orders" aria-label="Recent simulated orders"></section>
       <section id="menu" hidden></section>
       <button type="button" id="edit" hidden>Edit preferences</button>
       <section id="quick">
@@ -272,5 +291,5 @@
       <button type="button" id="switch"></button>
     </form>
   </main>
-  <script type="module" src="/account.js?v=genie1"></script>
+  <script type="module" src="/account.js?v=genie3"></script>
 </html>
