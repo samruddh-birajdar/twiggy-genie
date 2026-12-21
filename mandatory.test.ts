@@ -1,3 +1,4 @@
+import "./fixture.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { once } from "node:events";

@@ -24,7 +24,9 @@ const words: Record<string, number> = {
   एक: 1,
   दो: 2,
 };
-const heat: Record<string, number> = { dal: 3, poha: 1, egg: 2, chicken: 2 };
+const heat: Record<string, number> = Object.fromEntries(
+  menu.map((d) => [d.id, d.spice]),
+);
 export function plan(
   message: string,
   rawItems: unknown,
@@ -38,13 +40,17 @@ export function plan(
     .replace(/[.!।]+$/, "");
   const lines = z.array(line).parse(rawLines);
   const items = z.array(item).parse(rawItems);
-  const mentioned = (id: string) =>
-    s.split(/[^a-z0-9]+/).includes(id.toLowerCase());
-  const named = menu.filter((d) => mentioned(d.id));
+  const tokens = new Set(s.split(/[^a-z0-9]+/));
+  const mentioned = (id: string) => tokens.has(id.toLowerCase());
+  const explicit = menu.filter((d) => mentioned(d.id));
+  const named = explicit.length
+    ? explicit
+    : items.filter((d) => s.includes(d.name.toLowerCase()));
+  const matches = (id: string) => named.some((d) => d.id === id);
   const answering = !!previous && /which (?:one )?dish.*add/i.test(previous);
   if (
     named.length === 1 &&
-    (s === named[0].id || s === named[0].name.toLowerCase()) &&
+    (s === named[0].id.toLowerCase() || s === named[0].name.toLowerCase()) &&
     priorRequest
   ) {
     if (previous === "Which dish should I change?")
@@ -78,7 +84,7 @@ export function plan(
       !lines.some((l) => l.name.toLowerCase().includes(sourceName))
     )
       return ask;
-    const sources = lines.filter((l) => mentioned(l.id));
+    const sources = lines.filter((l) => matches(l.id));
     const old =
       sources.length === 1
         ? sources[0]
@@ -101,7 +107,10 @@ export function plan(
       return {
         question: choices.length
           ? "Which replacement would you like: " +
-            choices.map((i) => i.name).join(" or ") +
+            choices
+              .slice(0, 3)
+              .map((i) => i.name + " " + i.id)
+              .join(" or ") +
             "?"
           : "No matching replacement fits. Would you like to keep the cart unchanged?",
       };
@@ -120,7 +129,7 @@ export function plan(
   )
     return ask;
   if (quantity || remove) {
-    const targets = lines.filter((l) => !named.length || mentioned(l.id));
+    const targets = lines.filter((l) => !named.length || matches(l.id));
     if (targets.length !== 1) return ask;
     const word = quantity?.[1] ?? quantity?.[2] ?? "0";
     return {
@@ -144,7 +153,14 @@ export function plan(
   )
     return { readOnly: true };
   if ((add || answering) && named.length > 1)
-    return { question: "Which one dish should I add first?" };
+    return {
+      question:
+        "Which dish ID should I add first? " +
+        named
+          .slice(0, 3)
+          .map((d) => d.id + " (" + d.name + ")")
+          .join(", "),
+    };
   if (
     (add || answering) &&
     named.length === 1 &&
@@ -154,6 +170,8 @@ export function plan(
       question:
         "That dish doesn’t fit the current filters. Would you like another option?",
     };
+  if (named.length === 1 && /^add (?:one |1 )?d[0-9]{4}$/.test(s))
+    return { edit: { dishId: named[0].id, quantity: 1 } };
   if (answering && named.length === 1 && !add && s.split(" ").length <= 3)
     return { edit: { dishId: named[0].id, quantity: 1 } };
   return { readOnly: !add };

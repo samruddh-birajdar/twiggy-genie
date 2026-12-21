@@ -145,6 +145,11 @@ form.onsubmit = (event) => {
   busy(async () => {
     const values = Object.fromEntries(new FormData(form));
     if (mode !== "login") {
+      const coords = values.address.match(
+        /(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)$/,
+      );
+      if (coords)
+        values.location = { lat: Number(coords[1]), lng: Number(coords[2]) };
       values.budget = Number(values.budget);
       values.allergens = values.allergens
         .split(",")
@@ -181,18 +186,15 @@ $("#edit").onclick = () => {
 };
 async function openDemo(change = {}) {
   if (change.dishId) confirmationId = undefined;
-  const { items, cart, budget, fee, hasOrders, suggestions } = await request(
-    "demo",
-    "POST",
-    change,
-  );
+  const { city, items, cart, budget, fee, hasOrders, suggestions } =
+    await request("demo", "POST", change);
   $("#details").hidden = submit.hidden = true;
   $("#chat").hidden = menuPanel.hidden = $("#edit").hidden = false;
   form.dataset.screen = "kitchen";
-  $("h1").textContent = "Demo Kitchen";
+  $("h1").textContent = cart.lines[0]?.restaurant || "Explore " + city;
   $("#suggestions").hidden = !!thread.childElementCount;
 
-  $("#identity").textContent = "Pune sample menu · ₹" + fee + " delivery";
+  $("#identity").textContent = city + " · ₹" + fee + " delivery";
   $("#suggestions button:last-child").hidden = !cart.total;
   menuPanel.replaceChildren();
   const pick = items.find((d) => d.id === suggestions.pickId);
@@ -230,20 +232,44 @@ async function openDemo(change = {}) {
   }
   if (!items.length)
     menuPanel.textContent =
-      "No matches in our Pune sample menu. Check preferences or type reset filters.";
+      "No matches in your city. Check preferences or type reset filters.";
   if (cart.blocked) {
     const warning = document.createElement("p");
     warning.textContent =
       "Checkout paused. Remove items that conflict with your filters, or type reset filters to use your saved profile.";
     menuPanel.append(warning);
   }
+  const search = document.createElement("input");
+  search.placeholder = "Filter by dish, ID or restaurant";
+  search.type = "search";
+  search.setAttribute("aria-label", search.placeholder);
+  search.oninput = () => {
+    for (const row of menuPanel.querySelectorAll("article"))
+      row.hidden = !row.textContent
+        .toLowerCase()
+        .includes(search.value.trim().toLowerCase());
+  };
+  if (items.length > 4) menuPanel.append(search);
   for (const d of items) {
     const n = cart.lines.find((l) => l.id === d.id)?.quantity ?? 0;
     const row = document.createElement("article");
     const label = document.createElement("strong");
     label.textContent = d.name;
     const desc = document.createElement("small");
-    desc.textContent = "₹" + d.price + " · " + d.minutes + " min";
+    desc.textContent =
+      "₹" +
+      d.price +
+      " · " +
+      d.minutes +
+      " min · " +
+      d.restaurant +
+      " · " +
+      d.id +
+      " · " +
+      (d.veg ? "Veg" : d.egg ? "Egg" : "Non-veg") +
+      " · Spice " +
+      d.spice +
+      "/5";
     label.append(desc);
     if (["dal", "poha"].includes(d.id)) {
       const image = document.createElement("img");

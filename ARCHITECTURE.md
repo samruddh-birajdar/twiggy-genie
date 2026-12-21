@@ -1,4 +1,4 @@
-# Local prototype
+# Twiggy Genie
 
 ```mermaid
 flowchart LR
@@ -8,14 +8,14 @@ flowchart LR
   SDK --> Commerce
   Commerce --> Cart
   Commerce --> Orders
-  Commerce --> Fixtures
+  Commerce --> Catalogue[Official v1 JSON]
 ```
 
 Each token selects one profile, cart, outstanding preview and order map. Tools never accept a user ID. A cart maps dish IDs to absolute quantities. Orders keep a receipt and creation timestamp. Status advances one stage per minute when read. Cancellation stops when preparation begins.
 
 An edit validates a candidate cart before replacing the old one. Preview records a five-minute ID and receipt snapshot. Checkout recomputes the receipt, matches the ID and snapshot, and consumes the preview in the same synchronous operation. Above ₹2,000 the server rotates the preview ID on first approval. Only the second ID plus confirmedAgain can authorize placement. External clients must still collect actual user consent.
 
-With DATABASE_URL configured, twiggy_users stores a profile, hashed bearer token, expiry, cart and preview. twiggy_orders stores each receipt keyed by user and order ID. Each tool locks its user row with SELECT FOR UPDATE, loads the state and commits changes before returning. Concurrent checkouts therefore cannot consume the same preview twice. Loading all user orders per call keeps the prototype simple but will need pagination or targeted queries at scale. The memory fallback is for local demos only. Demo assumptions include a 20 km/h travel speed, fixed fee, single restaurant, whole rupees and limited allergen aliases. Revisit them against official data.
+With DATABASE_URL configured, twiggy_users stores a profile, hashed bearer token, expiry, cart and preview. twiggy_orders stores each receipt keyed by user and order ID. Each tool locks its user row with SELECT FOR UPDATE, loads the state and commits changes before returning. Concurrent checkouts therefore cannot consume the same preview twice. Loading all user orders per call keeps the prototype simple but will need pagination or targeted queries at scale. The memory fallback is for local demos only. A cart allows one restaurant and charges ₹30 once. Prices use whole rupees. Allergen aliases are limited.
 
 ## Accounts
 
@@ -44,3 +44,9 @@ Use IST hours 05–11 for breakfast, 11–16 lunch, 16–19 evening snack, 19–
 The server keeps chat_limits separate from the saved profile. Diet restrictions intersect, allergens accumulate and spending limits take the lower bound. The same rules apply to menu filtering, cart changes and checkout. If a new constraint conflicts with existing items, they remain visible for removal but cannot be ordered. Saving preferences or typing reset filters clears the temporary overrides. The saved profile remains authoritative.
 
 Genie asks before ambiguous edits and handles quantity changes and simple swaps using current cart IDs. An optional replaceDishId in add_to_cart removes the source and sets the target quantity in a candidate cart before validation. Failed validation leaves the original cart unchanged. A refusal invalidates the active preview in PostgreSQL. Recommendation-only prompts do not need write tools. Menu descriptions never enter Groq context. Unknown allergen metadata fails closed. The parser covers common forms, not every possible paraphrase or ingredient alias.
+
+## Catalogue and distance
+
+Each server instance loads the same read-only JSON seed. Maps index restaurants and dishes by the organizer IDs. Only approved fields enter tools and receipts. Descriptions never reach the model. The dataset's is_open flag is authoritative for this simulation. open_hours is descriptive. Search reports the fastest eligible item per restaurant. ETA adds preparation minutes to the rounded-up travel time at 20 km/h using the Haversine distance. City centres stand in for unknown coordinates. There is no road routing or street geocoder.
+
+Genie retrieves eligible dishes through get_menu and sends up to 18 candidates to Groq, prioritizing matching words and spice requests. This bounds prompt size but can miss relevant candidates. The server rechecks eligibility on edits and checkout. The previous synthetic menu is restricted to local regression runs.

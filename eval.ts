@@ -1,3 +1,4 @@
+import "./fixture.ts";
 // Synthetic contract scenarios only. Run an isolated HTTP server without Neon or Groq.
 import { once } from "node:events";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

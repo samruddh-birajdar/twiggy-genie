@@ -630,3 +630,17 @@ progress {
   margin-bottom: 5px;
   font-size: 12px;
 }
+
+#menu {
+  max-height: 76vh;
+  overflow: auto;
+}
+#menu article[hidden] {
+  display: none;
+}
+#menu footer {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 12px 0;
+}

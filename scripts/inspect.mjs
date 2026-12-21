@@ -13,8 +13,8 @@ async function user() {
     body: JSON.stringify({
       diet: "veg",
       allergens: ["peanuts"],
-      budget: 300,
-      city: "Pune",
+      budget: 500,
+      city: "Bengaluru",
     }),
   });
   assert.equal(resp.status, 200);
@@ -78,11 +78,8 @@ try {
   );
   await inspect("anon");
   const listed = await inspect("a");
-  const menu = await inspect("a", "get_menu", { restaurantId: "demo" });
-  assert.deepEqual(
-    menu.structuredContent.items.map((d) => d.id),
-    ["dal"],
-  );
+  const menu = await inspect("a", "get_menu", { restaurantId: "R001" });
+  assert.ok(menu.structuredContent.items.some((d) => d.id === "D0001"));
   const expected = [
     "search_restaurants",
     "get_menu",
@@ -104,21 +101,23 @@ try {
   const restaurants = await a("search_restaurants", {
     veg: true,
     maxEta: 30,
-    maxPrice: 300,
+    maxPrice: 500,
   });
-  assert.equal(restaurants.structuredContent.restaurants[0].id, "demo");
+  assert.ok(
+    restaurants.structuredContent.restaurants.some((r) => r.id === "R001"),
+  );
   for (const [dishId, quantity] of [
-    ["poha", 1],
-    ["chicken", 1],
-    ["dal", 2],
+    ["D0010", 1],
+    ["D0002", 1],
+    ["D0001", 2],
   ]) {
     assert.equal((await a("add_to_cart", { dishId, quantity })).isError, true);
   }
   assert.equal((await a("view_cart")).structuredContent.total, 0);
   assert.equal(
-    (await a("add_to_cart", { dishId: "dal", quantity: 1 })).structuredContent
+    (await a("add_to_cart", { dishId: "D0001", quantity: 1 })).structuredContent
       .total,
-    180,
+    373,
   );
   assert.equal((await inspect("b", "view_cart")).structuredContent.total, 0);
   assert.equal(
@@ -126,7 +125,7 @@ try {
     true,
   );
   const preview = (await a("preview_order")).structuredContent;
-  assert.equal(preview.total, 180);
+  assert.equal(preview.total, 373);
   const confirmationId = preview.confirmationId;
   assert.ok(confirmationId);
   const placed = (await a("place_order", { confirmationId })).structuredContent;

@@ -5,7 +5,7 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Twiggy Genie · Order by chat</title>
-  <link rel="stylesheet" href="/twiggy.css?v=guards1" />
+  <link rel="stylesheet" href="/twiggy.css?v=catalogue1" />
   <body>
     <main>
       <header>
@@ -15,8 +15,8 @@
       <form hidden>
         <aside>
           <div class="caption">
-            <small>ON THE MENU</small><strong>Spicy Jain dal</strong
-            ><span>₹150 &nbsp; · &nbsp; 21 min</span>
+            <small>ON THE MENU</small><strong>Six cities</strong
+            ><span>120 restaurants · 3,000 dishes</span>
           </div>
         </aside>
         <div class="authhead">
@@ -109,7 +109,8 @@
         </section>
         <section id="details">
           <label
-            >Delivery address<input
+            >Delivery address (append lat, lng for precise location, otherwise
+            ETA uses city centre)<input
               autocomplete="street-address"
               required
               minlength="3"
@@ -123,6 +124,7 @@
               required
               maxlength="80"
               placeholder="Pune"
+              list="cities"
           /></label>
           <label
             >Diet<select name="diet" required>
@@ -156,6 +158,14 @@
         <button type="button" id="switch"></button>
       </form>
     </main>
-    <script type="module" src="/account.js?v=guards1"></script>
+    <script type="module" src="/account.js?v=catalogue1"></script>
+    <datalist id="cities">
+      <option value="Pune"></option>
+      <option value="Mumbai"></option>
+      <option value="Delhi"></option>
+      <option value="Bengaluru"></option>
+      <option value="Hyderabad"></option>
+      <option value="Chennai"></option>
+    </datalist>
   </body>
 </html>

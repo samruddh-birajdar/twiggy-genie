@@ -1,6 +1,6 @@
 # Twiggy Genie
 
-Local MCP prototype for India AI Open. Use Node 24.12 or later on the 24.x line.
+Food ordering simulator for India AI Open. Use Node 24.12 or later on the 24.x line.
 
 Run `npm ci`, `npm run check`, `npm test`, then `npm start`. The memory demo needs no credentials. Accounts require PostgreSQL.
 
@@ -16,21 +16,21 @@ Create a fresh demo account with this request.
 
 ```sh
 curl -s http://127.0.0.1:3000/api/eval/token -H 'Content-Type: application/json' \
-  -d '{"city":"Pune","diet":"veg","budget":300,"allergens":["peanuts"]}'
+  -d '{"city":"Bengaluru","diet":"veg","budget":500,"allergens":["peanuts"]}'
 ```
 
 Use the returned token in the Authorization header as Bearer followed by a space and the token. Connect a Streamable HTTP MCP client to http://127.0.0.1:3000/mcp.
 
-1. Call search_restaurants and get_menu with restaurantId demo for the menu.
-2. Try add_to_cart with dishId poha and quantity 1. The peanut rule blocks it.
-3. Add dal instead. view_cart shows ₹150 plus ₹30 delivery. Setting quantity to 2 exceeds the budget and leaves the original cart intact.
+1. Call search_restaurants and get_menu with restaurantId R001 for the menu.
+2. Try add_to_cart with dishId D0010 and quantity 1. The peanut rule blocks it.
+3. Add D0001 instead. view_cart shows ₹343 plus ₹30 delivery. Setting quantity to 2 exceeds the budget and leaves the original cart intact.
 4. Show the preview_order receipt to the user. For totals up to ₹2,000, pass its confirmationId to place_order after approval. Above ₹2,000, call preview_order again with previousId set to the first confirmationId after the first approval. Show the second preview and ask again. After the second approval use the new confirmationId and confirmedAgain=true in place_order. Use the returned orderId with track_order or cancel_order.
 
 ## Scope
 
-All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Keep this server local.
+All eight tools use the official Twiggy Genie v1 catalogue. The 40 official intents are in data/intents.json. Official evaluation results are pending. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Use PostgreSQL for deployment.
 
-Pending work includes the full commerce API, official catalogue import, expanded Genie conversations and the 25+ intent evaluation.
+Pending work includes expanded Genie conversations and the 25+ intent evaluation.
 
 ## AI usage log
 
@@ -58,13 +58,13 @@ Session 5 — Codex added guest access and tested session isolation and revocati
 
 ## Live MCP verification
 
-On Linux or macOS, run `npm run test:live` after installing dependencies. This calls the public Vercel deployment with the official MCP TypeScript SDK client. Each run creates three synthetic evaluation users and tests normal and high-value simulated orders. The test expects the Pune demo fixtures.
+On Linux or macOS, run `npm run test:live` after installing dependencies. This calls the public Vercel deployment with the official MCP TypeScript SDK client. Each run creates three synthetic evaluation users and tests normal and high-value simulated orders. The test uses the Bengaluru profile above.
 
 Session 6 — Codex extended the HTTP test and verified all eight tools against production. One integration scenario passed, including denied anonymous access, dietary and budget restrictions, checkout confirmation, replay rejection and isolation. This is separate from the organizer's intent evaluation.
 
 ## Genie chat
 
-Set GROQ_API_KEY in the ignored .env alongside DATABASE_URL. Start with npm start. Try as guest, send “Add one dal”, then “make it two”. Review the total and answer yes or no. All orders are simulated. The sample catalogue is Pune only. Only one AI cart edit per turn is supported.
+Set GROQ_API_KEY in the ignored .env alongside DATABASE_URL. Start with npm start. Try as guest, send “Add Dxxxx” using an available ID on screen, then “make it two”. Review the total and answer yes or no. All orders are simulated. Only one AI cart edit per turn is supported.
 
 POST /api/chat accepts the current message and up to six recent messages. The response streams newline-delimited JSON with tool names, answer fragments and preview IDs. Messages and eligible dish/cart data go to Groq. Keep personal data out of chat. Rate limits are per instance.
 
@@ -110,9 +110,9 @@ Session 12 — Codex added deterministic meal and order-history ranking to get_m
 
 ## Agent and guardrail checks
 
-Run npm run migrate before starting the updated app. Run `TEST_GUARDS=local node --env-file=.env --test mandatory.test.ts` on a test database. For deployed checks, set TEST_GUARDS to the production origin without a trailing slash instead. Run npm run test:live to exercise the MCP HTTP contract, including two-stage confirmation.
+Run npm run migrate before starting the updated app. Run `TEST_GUARDS=local node --env-file=.env --test mandatory.test.ts` on a test database. This suite uses local fixtures. Run npm run test:live to exercise the MCP HTTP contract, including two-stage confirmation.
 
-Try “Order something”, “dal”, “make it two”, “swap dal for something less spicy”, then “no”. Try “no peanuts” and remove the conflicting dish. Type “reset filters” to restore saved profile constraints. A chat limit such as “under ₹180” excludes a ₹180 total. Limits remain active across turns until reset or profile save.
+In the local fixture suite try “Order something”, “dal”, “make it two”, “swap dal for something less spicy”, then “no”. Try “no peanuts” and remove the conflicting dish. Type “reset filters” to restore saved profile constraints. A chat limit such as “under ₹180” excludes a ₹180 total. Limits remain active across turns until reset or profile save.
 
 Session 13 — Codex implemented server-enforced limits, clarification, atomic replacement, decline invalidation and rotating high-value preview IDs. Tests use the synthetic Pune menu. Spice rankings and dish aliases need mapping when the organizer catalogue arrives. No official hidden-test score is implied.
 
@@ -128,6 +128,14 @@ npm exec --yes --package=@modelcontextprotocol/inspector@2.20.0 -- node scripts/
 
 The script runs Inspector as a separate executable for every MCP request. It uses no Twiggy server code or SDK client imports. It obtains two temporary evaluation tokens, writes a private temporary configuration and removes it on exit. No Groq or database credentials are required. This creates and cancels a simulated order on the live deployment.
 
-The Pune vegetarian profile excluded peanuts and had a ₹300 budget. Inspector listed dal, rejected poha, chicken and two dal portions, then previewed one dal at ₹180 including delivery. Invalid and reused confirmation IDs failed. A second profile saw an empty cart and could neither track nor cancel the first profile's order. The owner tracked and cancelled successfully. These assertions use the sample catalogue and must be updated after official import.
+The Pune vegetarian profile excluded peanuts and had a ₹300 budget. Inspector listed dal, rejected poha, chicken and two dal portions, then previewed one dal at ₹180 including delivery. Invalid and reused confirmation IDs failed. A second profile saw an empty cart and could neither track nor cancel the first profile's order. The owner tracked and cancelled successfully. That run used the original fixtures. The current script targets R001 in Bengaluru.
 
 Session 14 — Codex ran the independent Inspector check and documented its results. This checks interoperability separately from the official intent evaluation.
+
+## Official catalogue · 22 December
+
+The [organizer dataset](https://d2ufls9ug2ki79.cloudfront.net/uploaded/1797832421911-twiggy_genie_v1.zip) is bundled as JSON. No separate database seed command is needed. Choose Pune, Mumbai, Delhi, Bengaluru, Hyderabad or Chennai in your profile. Search by restaurant, dish or ID. A cart stays with one restaurant until emptied. Old sample cart items expire on migration.
+
+To use address coordinates, append decimal latitude and longitude to the address, for example `MG Road, 12.9750, 77.6060`. API profiles can supply `location` with numeric `lat` and `lng`. Without coordinates, travel time is an estimate from the city centre.
+
+Session 15 — Codex integrated the v1 catalogue, adapted the menu, chat and Inspector examples and added catalogue and checkout regression tests. The 32 sample checks still use isolated fixtures and do not count towards M6.

@@ -1,8 +1,16 @@
+import restaurants from "./data/restaurants.json" with { type: "json" };
+import dishes from "./data/dishes.json" with { type: "json" };
 import { z } from "zod";
 import { randomUUID } from "node:crypto";
 
 const normalize = (s: string) => s.trim().toLowerCase();
 export const profile = z.strictObject({
+  location: z
+    .object({
+      lat: z.number().min(-90).max(90),
+      lng: z.number().min(-180).max(180),
+    })
+    .optional(),
   diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
   city: z.string().trim().min(1).max(80),
   allergens: z.array(z.string().trim().min(1).max(80)).max(50),
@@ -21,7 +29,7 @@ export const shop = {
   distanceKm: 3,
   fee: 30,
 };
-export const menu = [
+const samples = [
   {
     id: "dal",
     name: "Spicy Jain dal",
@@ -63,11 +71,112 @@ export const menu = [
     prep: 20,
   },
 ];
+
+export const fixture =
+  !process.env.VERCEL && process.env.TWIGGY_FIXTURE === "1";
+const centers: Record<string, number[]> = {
+  Pune: [18.5204, 73.8567],
+  Mumbai: [19.076, 72.8777],
+  Delhi: [28.6139, 77.209],
+  Bengaluru: [12.9716, 77.5946],
+  Hyderabad: [17.385, 78.4867],
+  Chennai: [13.0827, 80.2707],
+};
+export const stores = fixture
+  ? [shop]
+  : restaurants.map(
+      ({ id, name, city, cuisine, rating, is_open, lat, lng }) => ({
+        id,
+        name,
+        city,
+        cuisine,
+        rating,
+        open: is_open,
+        lat,
+        lng,
+      }),
+    );
+const byStore = new Map(stores.map((r) => [r.id, r]));
+export const menu = fixture
+  ? samples.map((d, i) => ({
+      ...d,
+      restaurantId: "demo",
+      spice: [3, 1, 2, 2][i],
+      rating: 4.5,
+    }))
+  : dishes.map((d) => ({
+      id: d.id,
+      restaurantId: d.restaurant_id,
+      name: d.name,
+      price: d.price,
+      veg: d.veg_type === "veg",
+      egg: d.veg_type === "egg",
+      jain: d.jain_friendly,
+      allergens: d.allergens,
+      prep: d.prep_minutes,
+      spice: d.spice_level,
+      rating: d.rating,
+    }));
 type Dish = (typeof menu)[number];
-// Keep descriptive text outside the tool payload, including stored receipts.
-export function menuItem(d: Dish): Dish {
-  const { id, name, price, veg, jain, egg, allergens, prep } = d;
-  return { id, name, price, veg, jain, egg, allergens, prep };
+const byId = new Map(menu.map((d) => [d.id, d]));
+export function menuItem(d: Dish) {
+  const {
+    id,
+    name,
+    price,
+    veg,
+    jain,
+    egg,
+    allergens,
+    prep,
+    restaurantId,
+    spice,
+    rating,
+  } = d;
+  return {
+    id,
+    name,
+    price,
+    veg,
+    jain,
+    egg,
+    allergens,
+    prep,
+    restaurantId,
+    spice,
+    rating,
+    restaurant: byStore.get(restaurantId)?.name,
+  };
+}
+export function eta(p: Profile, d: Dish) {
+  const r = byStore.get(d.restaurantId)!;
+  if ("distanceKm" in r) return d.prep + Math.ceil(r.distanceKm * 3);
+  const [lat, lng] = p.location
+    ? [p.location.lat, p.location.lng]
+    : centers[r.city];
+  const rad = Math.PI / 180;
+  const a =
+    Math.sin(((r.lat - lat) * rad) / 2) ** 2 +
+    Math.cos(lat * rad) *
+      Math.cos(r.lat * rad) *
+      Math.sin(((r.lng - lng) * rad) / 2) ** 2;
+  return (
+    d.prep +
+    Math.ceil((2 * 6371 * Math.asin(Math.min(1, Math.sqrt(a))) * 60) / 20)
+  );
+}
+function available(p: Profile, d: Dish) {
+  const r = byStore.get(d.restaurantId);
+  return r?.open && normalize(r.city) === normalize(p.city);
+}
+export function visible(p: Profile, id?: string) {
+  return menu.filter(
+    (d) =>
+      (!id || d.restaurantId === id) &&
+      available(p, d) &&
+      d.price + shop.fee <= p.budget &&
+      allowed(p, d),
+  );
 }
 function allergenTags(values: string[]) {
   const tags = new Set<string>();
@@ -78,6 +187,12 @@ function allergenTags(values: string[]) {
       const value = part.replace(/[-_]+/g, " ").trim();
       if (!value) continue;
       tags.add(value);
+      if (/^(milk|dairy|lactose|paneer|cheese|butter)$/.test(value))
+        tags.add("dairy");
+      if (/^(wheat|gluten)$/.test(value)) tags.add("gluten");
+      if (/^(soy|soya|soybean)$/.test(value)) tags.add("soy");
+      if (/^(shrimp|prawns?|shellfish|crab)$/.test(value))
+        tags.add("shellfish");
       if (
         /\b(peanuts?|ground *nuts?|m[ou]+ng *ph?al[iy]|shengdana)\b/.test(
           value,
@@ -112,7 +227,7 @@ export function allowed(p: Profile, d: Dish) {
     )
   )
     return false;
-  if (p.maxEta !== undefined && eta(d.prep) > p.maxEta) return false;
+  if (p.maxEta !== undefined && eta(p, d) > p.maxEta) return false;
   if (
     !/^[a-z0-9_-]{1,80}$/i.test(d.id) ||
     !d.name.trim() ||
@@ -141,8 +256,6 @@ export function allowed(p: Profile, d: Dish) {
       return true;
   }
 }
-export const eta = (prep: number) =>
-  prep + Math.ceil((shop.distanceKm * 60) / 20);
 const stages = [
   "PLACED",
   "ACCEPTED",
@@ -171,21 +284,24 @@ export function commerce(
   now = Date.now,
   state: State = { cart: [], orders: [] },
 ) {
-  let cart = new Map(state.cart);
+  let cart = new Map(
+    state.cart.filter(([id]) => fixture || !samples.some((d) => d.id === id)),
+  );
   let confirmation = state.confirmation;
   const orders = new Map(state.orders);
-  const local = () => normalize(p.city) === normalize(shop.city);
   function view(items = cart, strict = false) {
     let blocked = false;
     const lines = Array.from(items, ([id, quantity]) => {
-      const dish = menu.find((d) => d.id === id);
+      const dish = byId.get(id);
       if (!dish) throw Error("Dish unavailable for profile");
-      if (!allowed(p, dish)) {
+      if (!available(p, dish) || !allowed(p, dish)) {
         if (strict) throw Error("Dish unavailable for profile");
         blocked = true;
       }
       return { ...menuItem(dish), quantity };
     });
+    if (new Set(lines.map((l) => l.restaurantId)).size > 1)
+      throw Error("Choose one restaurant per cart");
     const fee = lines.length ? shop.fee : 0;
     const total = lines.reduce((sum, d) => sum + d.price * d.quantity, fee);
     if (total > p.budget) {
@@ -195,8 +311,7 @@ export function commerce(
     return { lines, fee, total, extraConfirmation: total > 2000, blocked };
   }
   function checkout() {
-    if (!local() || !shop.open || !cart.size)
-      throw Error("Restaurant unavailable or cart empty");
+    if (!cart.size) throw Error("Restaurant unavailable or cart empty");
     return view(cart, true);
   }
   function track(id: string, cancel = false) {
@@ -231,11 +346,10 @@ export function commerce(
       confirmation = { ...confirmation, id: randomUUID(), askedAgain: true };
       return { ready: false, again: false, confirmationId: confirmation.id };
     },
-    local,
+
     view,
     track,
     edit(id: string, quantity: number, replaceId?: string) {
-      if (!local() || !shop.open) throw Error("Restaurant unavailable");
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 99)
         throw Error("Invalid quantity");
       const next = new Map(cart);

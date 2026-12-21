@@ -14,7 +14,8 @@ import {
   profile,
   commerce,
   shop,
-  menu,
+  visible,
+  stores,
   allowed,
   eta,
 } from "./commerce.ts";
@@ -63,6 +64,11 @@ const dish = z.object({
   egg: bool,
   allergens: z.array(str),
   prep: num,
+  restaurantId: str.optional(),
+  restaurant: str.optional(),
+  spice: num.optional(),
+  rating: num.optional(),
+  minutes: num.optional(),
 });
 const receipt = z.object({
   lines: z.array(dish.extend({ quantity: num })),
@@ -97,10 +103,6 @@ function tools(token: string) {
       },
     );
   }
-  const visible = ({ p, c }: User) =>
-    c.local()
-      ? menu.filter((d) => allowed(p, d) && d.price + shop.fee <= p.budget)
-      : [];
   tool(
     "search_restaurants",
     "Find restaurants with eligible dishes. Prices include delivery.",
@@ -123,37 +125,46 @@ function tools(token: string) {
       ),
     }),
     (a, u) => {
-      const matches = visible(u).filter(
+      const matches = visible(u.p).filter(
         (d) =>
           (!a.veg || d.veg) &&
           d.price + shop.fee <= (a.maxPrice ?? Infinity) &&
-          eta(d.prep) <= (a.maxEta ?? Infinity),
+          eta(u.p, d) <= (a.maxEta ?? Infinity),
       );
-      const ok =
-        shop.open &&
-        matches.length &&
-        shop.rating >= (a.minRating ?? 0) &&
-        (!a.cuisine || a.cuisine.toLowerCase() === shop.cuisine.toLowerCase());
       return {
-        restaurants: ok
-          ? [
-              {
-                ...shop,
-                etaMinutes: Math.min(...matches.map((d) => eta(d.prep))),
-              },
-            ]
-          : [],
+        restaurants: stores.flatMap(({ id, name, cuisine, rating }) => {
+          const eligible = matches.filter((d) => d.restaurantId === id);
+          if (
+            !eligible.length ||
+            rating < (a.minRating ?? 0) ||
+            (a.cuisine &&
+              cuisine.toLowerCase() !== a.cuisine.trim().toLowerCase())
+          )
+            return [];
+          return [
+            {
+              id,
+              name,
+              cuisine,
+              rating,
+              etaMinutes: Math.min(...eligible.map((d) => eta(u.p, d))),
+            },
+          ];
+        }),
       };
     },
   );
   tool(
     "get_menu",
-    "List eligible items",
-    { restaurantId: z.literal("demo") },
+    "List eligible items for one restaurant or search all local menus when omitted",
+    { restaurantId: str.min(1).optional() },
     z.object({ items: z.array(dish), suggestions: picksSchema, budget: num }),
-    (_, u) => ({
-      items: visible(u).map(menuItem),
-      suggestions: recommendations(u.p, u.c),
+    ({ restaurantId }, u) => ({
+      items: visible(
+        u.p,
+        restaurantId ?? u.c.view().lines[0]?.restaurantId,
+      ).map((d) => ({ ...menuItem(d), minutes: eta(u.p, d) })),
+      suggestions: recommendations(u.p, u.c, Date.now(), restaurantId),
       budget: u.p.budget,
     }),
   );

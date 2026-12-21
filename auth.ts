@@ -1,6 +1,6 @@
 import { recommendations } from "./recommendations.ts";
 import { setTimeout as delay } from "node:timers/promises";
-import { menuItem, allowed, menu, shop, eta } from "./commerce.ts";
+import { menuItem, visible, shop, eta } from "./commerce.ts";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -184,21 +184,17 @@ export function accounts(db?: ReturnType<typeof database>) {
     const change = input.data;
     try {
       const result = await db.run(req.cookies[cookie], ({ p, c }) => {
-        const items =
-          c.local() && shop.open
-            ? menu.filter(
-                (d) => allowed(p, d) && d.price + shop.fee <= p.budget,
-              )
-            : [];
         const cart =
           "dishId" in change
             ? c.edit(change.dishId, change.quantity)
             : c.view();
+        const items = visible(p, cart.lines[0]?.restaurantId);
         return {
+          city: p.city,
           items: [
             ...items,
             ...cart.lines.filter((l) => !items.some((i) => i.id === l.id)),
-          ].map((d) => ({ ...menuItem(d), minutes: eta(d.prep) })),
+          ].map((d) => ({ ...menuItem(d), minutes: eta(p, d) })),
           cart,
           budget: p.budget,
           fee: shop.fee,

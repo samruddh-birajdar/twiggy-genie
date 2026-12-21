@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   allowed,
-  menu,
+  visible,
   shop,
   type commerce,
   type Profile,
@@ -20,7 +20,13 @@ export function mealAt(ms: number) {
   if (hour >= 19 && hour < 23) return "Dinner";
   return "Late night";
 }
-// Sample catalogue tags. Replace with catalogue mapping on import.
+const patterns = {
+  Breakfast: /idli|poha|dosa|paratha/i,
+  Lunch: /rice|thali|biryani/i,
+  "Evening snack": /chaat|roll|samosa/i,
+  Dinner: /curry|dal|paneer/i,
+  "Late night": /roll|sandwich/i,
+};
 const slots: Record<ReturnType<typeof mealAt>, string[]> = {
   Breakfast: ["poha", "egg"],
   Lunch: ["dal", "chicken"],
@@ -39,14 +45,12 @@ export function recommendations(
   p: Profile,
   c: ReturnType<typeof commerce>,
   now = Date.now(),
+  restaurantId?: string,
 ) {
   const meal = mealAt(now);
   const cart = c.view();
-  const fits = menu.filter(
+  const fits = visible(p, restaurantId ?? cart.lines[0]?.restaurantId).filter(
     (d) =>
-      shop.open &&
-      c.local() &&
-      allowed(p, d) &&
       cart.total + (cart.lines.length ? 0 : shop.fee) + d.price <= p.budget,
   );
   const history = c
@@ -64,7 +68,12 @@ export function recommendations(
         id: d.id,
         count: orders.length,
         last: orders[0]?.created ?? 0,
-        slot: slots[meal].indexOf(d.id),
+        slot:
+          slots[meal].indexOf(d.id) >= 0
+            ? slots[meal].indexOf(d.id)
+            : patterns[meal].test(d.name)
+              ? 0
+              : -1,
       };
     })
     .sort(

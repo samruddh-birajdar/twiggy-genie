@@ -1,3 +1,4 @@
+import "./fixture.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { commerce, shop, type Profile } from "./commerce.ts";
