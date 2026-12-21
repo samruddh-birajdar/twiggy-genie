@@ -13,7 +13,7 @@ flowchart LR
 
 Each token selects one profile, cart, outstanding preview and order map. Tools never accept a user ID. A cart maps dish IDs to absolute quantities. Orders keep a receipt and creation timestamp. Status advances one stage per minute when read. Cancellation stops when preparation begins.
 
-An edit validates a candidate cart before replacing the old one. Preview records a five-minute ID and receipt snapshot. Checkout recomputes the receipt, matches the ID and snapshot, and consumes the preview in the same synchronous operation. A client flag signals extra approval above ₹2,000. The client still has to obtain real consent. Genie must enforce that interaction.
+An edit validates a candidate cart before replacing the old one. Preview records a five-minute ID and receipt snapshot. Checkout recomputes the receipt, matches the ID and snapshot, and consumes the preview in the same synchronous operation. Above ₹2,000 the server rotates the preview ID on first approval. Only the second ID plus confirmedAgain can authorize placement. External clients must still collect actual user consent.
 
 With DATABASE_URL configured, twiggy_users stores a profile, hashed bearer token, expiry, cart and preview. twiggy_orders stores each receipt keyed by user and order ID. Each tool locks its user row with SELECT FOR UPDATE, loads the state and commits changes before returning. Concurrent checkouts therefore cannot consume the same preview twice. Loading all user orders per call keeps the prototype simple but will need pagination or targeted queries at scale. The memory fallback is for local demos only. Demo assumptions include a 20 km/h travel speed, fixed fee, single restaurant, whole rupees and limited allergen aliases. Revisit them against official data.
 
@@ -23,7 +23,7 @@ twiggy_accounts references twiggy_users one-to-one. Only registered users have a
 
 ## Genie
 
-The browser sends a session cookie to Express. Genie connects an MCP SDK client to the same server factory as /mcp using an in-process transport. This avoids another public HTTP round trip. The server reads the cart and eligible menu through tools. Groq (openai/gpt-oss-120b) streams a reply or requests one cart edit or preview. The server validates edits and renders the receipt from preview_order. Only explicit user confirmation with a valid preview ID can invoke place_order. Above ₹2,000, Genie stores the first approval on that preview and asks again. Cart edits invalidate the preview. Recent chat history is held in the browser and never authorizes checkout.
+The browser sends a session cookie to Express. Genie connects an MCP SDK client to the same server factory as /mcp using an in-process transport. This avoids another public HTTP round trip. The server reads the cart and eligible menu through tools. Groq (openai/gpt-oss-120b) streams a reply or requests one cart edit or preview. The server validates edits and renders the receipt from preview_order. Only explicit user confirmation with a valid preview ID can invoke place_order. Above ₹2,000, Genie records first approval under a new ID and asks again. Cart edits invalidate the preview. Recent chat history is held in the browser and never authorizes checkout.
 
 ## Order events
 
@@ -38,3 +38,9 @@ MediaRecorder captures up to 20 seconds after permission. POST /api/voice accept
 The web menu and MCP get_menu share recommendations.ts. Consider only open, local, diet-compatible dishes affordable as one additional serving, including delivery once. Rank by appearances in the latest 20 non-cancelled orders, breaking ties by recency. One order counts once per dish regardless of portion count. No separate preference table is needed. The model receives eligible suggestion IDs and a count, not the full order history.
 
 Use IST hours 05–11 for breakfast, 11–16 lunch, 16–19 evening snack, 19–23 dinner and the remaining hours for late night. The sample menu has manually assigned meal tags. Match the current slot first and favor frequently ordered items within it. Fall back to eligible items if the slot has no match. Recompute on menu requests.
+
+## M4 and M5 safeguards
+
+The server keeps chat_limits separate from the saved profile. Diet restrictions intersect, allergens accumulate and spending limits take the lower bound. The same rules apply to menu filtering, cart changes and checkout. If a new constraint conflicts with existing items, they remain visible for removal but cannot be ordered. Saving preferences or typing reset filters clears the temporary overrides. The saved profile remains authoritative.
+
+Genie asks before ambiguous edits and handles quantity changes and simple swaps using current cart IDs. An optional replaceDishId in add_to_cart removes the source and sets the target quantity in a candidate cart before validation. Failed validation leaves the original cart unchanged. A refusal invalidates the active preview in PostgreSQL. Recommendation-only prompts do not need write tools. Menu descriptions never enter Groq context. Unknown allergen metadata fails closed. The parser covers common forms, not every possible paraphrase or ingredient alias.

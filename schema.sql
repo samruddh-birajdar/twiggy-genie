@@ -22,3 +22,5 @@ CREATE TABLE IF NOT EXISTS twiggy_accounts (
   password_hash text NOT NULL,
   address text NOT NULL CHECK (length(address) BETWEEN 3 AND 300)
 );
+
+ALTER TABLE twiggy_users ADD COLUMN IF NOT EXISTS chat_limits jsonb NOT NULL DEFAULT '{}';

@@ -31,7 +31,10 @@ test("edits, expiry, extra approval and lifecycle", () => {
   assert.throws(() => c.place(expired.confirmationId, true));
   const id = c.preview().confirmationId;
   assert.throws(() => c.place(id, false));
-  const order = c.place(id, true);
+  assert.throws(() => c.place(id, true));
+  const second = c.preview(id);
+  assert.throws(() => c.place(id, true));
+  const order = c.place(second.confirmationId, true);
   for (const status of [
     "ACCEPTED",
     "PREPARING",
@@ -56,12 +59,12 @@ test("HTTP MCP checkout and isolation", async (t) => {
     base = "http://127.0.0.1:" + addr.port;
   }
   assert.equal((await fetch(base + "/mcp", { method: "POST" })).status, 401);
-  async function connect() {
+  async function connect(budget = p.budget) {
     const { token } = await (
       await fetch(base + "/api/eval/token", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...p, allergens: ["moongphali"] }),
+        body: JSON.stringify({ ...p, budget, allergens: ["moongphali"] }),
       })
     ).json();
     const client = new Client({ name: "test", version: "1" });
@@ -77,6 +80,32 @@ test("HTTP MCP checkout and isolation", async (t) => {
         .callTool({ name, arguments: args })
         .then((result) => CallToolResultSchema.parse(result));
   }
+  const high = await connect(3000);
+  await high("add_to_cart", { dishId: "dal", quantity: 14 });
+  const first = (await high("preview_order")).structuredContent?.confirmationId;
+  assert.ok(first);
+  assert.equal(
+    (await high("place_order", { confirmationId: first, confirmedAgain: true }))
+      .isError,
+    true,
+  );
+  const second = (await high("preview_order", { previousId: first }))
+    .structuredContent?.confirmationId;
+  assert.ok(second);
+  assert.notEqual(second, first);
+  assert.equal(
+    (await high("place_order", { confirmationId: first, confirmedAgain: true }))
+      .isError,
+    true,
+  );
+  assert.ok(
+    (
+      await high("place_order", {
+        confirmationId: second,
+        confirmedAgain: true,
+      })
+    ).structuredContent?.orderId,
+  );
   const a = await connect(),
     b = await connect();
   assert.ok((await a("search_restaurants")).structuredContent);
@@ -120,8 +149,10 @@ test("Genie asks twice above ₹2000 and invalidates approval on edits", () => {
   const c = commerce({ ...p, budget: 5000 });
   c.edit("dal", 14);
   const id = c.preview().confirmationId;
-  assert.equal(c.chatApproval(id).ready, false);
-  assert.equal(c.chatApproval(id).again, true);
+  const second = c.chatApproval(id);
+  assert.equal(second.ready, false);
+  assert.throws(() => c.chatApproval(id));
+  assert.equal(c.chatApproval(second.confirmationId!).again, true);
   c.edit("dal", 15);
   assert.throws(() => c.chatApproval(id));
   assert.equal(c.chatApproval(c.preview().confirmationId).ready, false);

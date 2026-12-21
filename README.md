@@ -24,7 +24,7 @@ Use the returned token in the Authorization header as Bearer followed by a space
 1. Call search_restaurants and get_menu with restaurantId demo for the menu.
 2. Try add_to_cart with dishId poha and quantity 1. The peanut rule blocks it.
 3. Add dal instead. view_cart shows ₹150 plus ₹30 delivery. Setting quantity to 2 exceeds the budget and leaves the original cart intact.
-4. Show the preview_order receipt to the user. After approval, pass its confirmationId to place_order. Use the returned orderId with track_order or cancel_order.
+4. Show the preview_order receipt to the user. For totals up to ₹2,000, pass its confirmationId to place_order after approval. Above ₹2,000, call preview_order again with previousId set to the first confirmationId after the first approval. Show the second preview and ask again. After the second approval use the new confirmationId and confirmedAgain=true in place_order. Use the returned orderId with track_order or cancel_order.
 
 ## Scope
 
@@ -107,3 +107,11 @@ Session 11 — Codex built the voice controls, transcription endpoint and Hingli
 Ask “What should I eat now?” or “Abhi kya khaun?” to see a suggestion for the current IST meal period. After placing a simulated order, ask “What's my usual?” or “Mera usual kya hai?”. These suggestions do not edit the cart. Registered users retain their history across logins. Guest memory is limited to the current guest account.
 
 Session 12 — Codex added deterministic meal and order-history ranking to get_menu, chat and the sample menu. Tests cover IST boundaries, changed constraints, separate guest histories and removal of cancelled orders.
+
+## Agent and guardrail checks
+
+Run npm run migrate before starting the updated app. Run `TEST_GUARDS=local node --env-file=.env --test mandatory.test.ts` on a test database. For deployed checks, set TEST_GUARDS to the production origin without a trailing slash instead. Run npm run test:live to exercise the MCP HTTP contract, including two-stage confirmation.
+
+Try “Order something”, “dal”, “make it two”, “swap dal for something less spicy”, then “no”. Try “no peanuts” and remove the conflicting dish. Type “reset filters” to restore saved profile constraints. A chat limit such as “under ₹180” excludes a ₹180 total. Limits remain active across turns until reset or profile save.
+
+Session 13 — Codex implemented server-enforced limits, clarification, atomic replacement, decline invalidation and rotating high-value preview IDs. Tests use the synthetic Pune menu. Spice rankings and dish aliases need mapping when the organizer catalogue arrives. No official hidden-test score is implied.

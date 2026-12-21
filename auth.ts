@@ -195,7 +195,10 @@ export function accounts(db?: ReturnType<typeof database>) {
             ? c.edit(change.dishId, change.quantity)
             : c.view();
         return {
-          items: items.map((d) => ({ ...menuItem(d), minutes: eta(d.prep) })),
+          items: [
+            ...items,
+            ...cart.lines.filter((l) => !items.some((i) => i.id === l.id)),
+          ].map((d) => ({ ...menuItem(d), minutes: eta(d.prep) })),
           cart,
           budget: p.budget,
           fee: shop.fee,
@@ -227,7 +230,7 @@ export function accounts(db?: ReturnType<typeof database>) {
     const { address, ...prefs } = input.data;
     const saved = await sql.begin(async (tx) => {
       const [row] =
-        await tx`UPDATE twiggy_users u SET profile=${tx.json(prefs)},confirmation=NULL,
+        await tx`UPDATE twiggy_users u SET profile=${tx.json(prefs)},confirmation=NULL,chat_limits='{}',
       cart=CASE WHEN profile IS DISTINCT FROM ${tx.json(prefs)}::jsonb THEN '[]'::jsonb ELSE cart END
       FROM twiggy_accounts a WHERE a.user_id=u.id AND token_hash=${res.locals.key} AND expires_at>now() RETURNING u.id,CASE WHEN a.password_hash<>'!guest' THEN a.email END AS email`;
       if (!row) return;

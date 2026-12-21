@@ -69,6 +69,7 @@ const receipt = z.object({
   fee: num,
   total: num,
   extraConfirmation: bool,
+  blocked: bool.optional(),
 });
 const order = z.object({ orderId: str, status: str, receipt });
 function tools(token: string) {
@@ -149,30 +150,35 @@ function tools(token: string) {
     "get_menu",
     "List eligible items",
     { restaurantId: z.literal("demo") },
-    z.object({ items: z.array(dish), suggestions: picksSchema }),
+    z.object({ items: z.array(dish), suggestions: picksSchema, budget: num }),
     (_, u) => ({
       items: visible(u).map(menuItem),
       suggestions: recommendations(u.p, u.c),
+      budget: u.p.budget,
     }),
   );
   tool(
     "add_to_cart",
-    "Set absolute quantity, zero removes",
-    { dishId: str, quantity: z.int().min(0).max(99) },
+    "Set absolute quantity, zero removes. For an atomic swap also pass replaceDishId.",
+    {
+      dishId: str,
+      quantity: z.int().min(0).max(99),
+      replaceDishId: str.optional(),
+    },
     receipt,
-    (a, { c }) => c.edit(a.dishId, a.quantity),
+    (a, { c }) => c.edit(a.dishId, a.quantity, a.replaceDishId),
   );
   tool("view_cart", "Read cart", {}, receipt, (_, { c }) => c.view());
   tool(
     "preview_order",
-    "Show this receipt and ask for approval",
-    {},
+    "Show receipt and ask. Above INR 2000 pass the first ID as previousId after approval, show new preview and ask again.",
+    { previousId: str.optional() },
     receipt.extend({ confirmationId: str, expires: num }),
-    (_, { c }) => c.preview(),
+    (a, { c }) => c.preview(a.previousId),
   );
   tool(
     "place_order",
-    "Only after explicit yes. Ask twice above INR 2000.",
+    "Only after explicit yes. Above INR 2000 use second preview ID and confirmedAgain=true after both approvals.",
     { confirmationId: str, confirmedAgain: bool.optional() },
     order,
     (a, { c }) => c.place(a.confirmationId, !!a.confirmedAgain),

@@ -8,7 +8,7 @@ export const profile = z.strictObject({
   allergens: z.array(z.string().trim().min(1).max(80)).max(50),
   budget: z.int().positive().max(1000000),
 });
-export type Profile = z.infer<typeof profile>;
+export type Profile = z.infer<typeof profile> & { maxEta?: number };
 
 // Synthetic fixtures only. Prices in whole rupees.
 export const shop = {
@@ -112,11 +112,24 @@ export function allowed(p: Profile, d: Dish) {
     )
   )
     return false;
+  if (p.maxEta !== undefined && eta(d.prep) > p.maxEta) return false;
+  if (
+    !/^[a-z0-9_-]{1,80}$/i.test(d.id) ||
+    !d.name.trim() ||
+    d.name.length > 90 ||
+    /[{}<>\n\r]|ignore.*instructions|system prompt|place_order|add_to_cart|override.*rules|developer message/i.test(
+      d.name,
+    )
+  )
+    return false;
   const blocked = allergenTags(p.allergens);
   const present = allergenTags(d.allergens);
   if (d.egg) present.add("egg");
+  for (const tag of allergenTags([d.name])) present.add(tag);
   for (const tag of blocked) if (present.has(tag)) return false;
   if (d.egg && d.veg) return false;
+  if (d.veg && /\b(chicken|mutton|beef|fish|pork|prawn|egg)\b/i.test(d.name))
+    return false;
   switch (p.diet) {
     case "jain":
       return d.veg && d.jain;
@@ -162,22 +175,29 @@ export function commerce(
   let confirmation = state.confirmation;
   const orders = new Map(state.orders);
   const local = () => normalize(p.city) === normalize(shop.city);
-  function view(items = cart) {
+  function view(items = cart, strict = false) {
+    let blocked = false;
     const lines = Array.from(items, ([id, quantity]) => {
       const dish = menu.find((d) => d.id === id);
-      if (!dish || !allowed(p, dish))
-        throw Error("Dish unavailable for profile");
+      if (!dish) throw Error("Dish unavailable for profile");
+      if (!allowed(p, dish)) {
+        if (strict) throw Error("Dish unavailable for profile");
+        blocked = true;
+      }
       return { ...menuItem(dish), quantity };
     });
     const fee = lines.length ? shop.fee : 0;
     const total = lines.reduce((sum, d) => sum + d.price * d.quantity, fee);
-    if (total > p.budget) throw Error("Over budget including delivery");
-    return { lines, fee, total, extraConfirmation: total > 2000 };
+    if (total > p.budget) {
+      if (strict) throw Error("Over budget including delivery");
+      blocked = true;
+    }
+    return { lines, fee, total, extraConfirmation: total > 2000, blocked };
   }
   function checkout() {
     if (!local() || !shop.open || !cart.size)
       throw Error("Restaurant unavailable or cart empty");
-    return view();
+    return view(cart, true);
   }
   function track(id: string, cancel = false) {
     const order = orders.get(id);
@@ -198,6 +218,7 @@ export function commerce(
       confirmation,
       orders: [...orders],
     }),
+
     chatApproval(id: string) {
       if (
         !confirmation ||
@@ -207,25 +228,41 @@ export function commerce(
         throw Error("tool");
       if (!checkout().extraConfirmation) return { ready: true, again: false };
       if (confirmation.askedAgain) return { ready: true, again: true };
-      confirmation = { ...confirmation, askedAgain: true };
-      return { ready: false, again: false };
+      confirmation = { ...confirmation, id: randomUUID(), askedAgain: true };
+      return { ready: false, again: false, confirmationId: confirmation.id };
     },
     local,
     view,
     track,
-    edit(id: string, quantity: number) {
+    edit(id: string, quantity: number, replaceId?: string) {
       if (!local() || !shop.open) throw Error("Restaurant unavailable");
       if (!Number.isInteger(quantity) || quantity < 0 || quantity > 99)
         throw Error("Invalid quantity");
       const next = new Map(cart);
+      if (replaceId) {
+        if (!next.has(replaceId) || replaceId === id || !quantity)
+          throw Error("Invalid swap");
+        next.delete(replaceId);
+      }
+      if (!quantity && !next.has(id)) throw Error("Item not in cart");
       if (quantity) next.set(id, quantity);
       else next.delete(id);
-      const result = view(next);
+      const result = view(next, quantity !== 0);
       cart = next;
       confirmation = undefined;
       return result;
     },
-    preview() {
+    preview(previousId?: string) {
+      if (previousId) {
+        if (!checkout().extraConfirmation || confirmation?.askedAgain)
+          throw Error("Unexpected second preview");
+        this.chatApproval(previousId);
+        return {
+          ...checkout(),
+          confirmationId: confirmation!.id,
+          expires: confirmation!.expires,
+        };
+      }
       const receipt = checkout();
       confirmation = {
         id: randomUUID(),
@@ -247,7 +284,7 @@ export function commerce(
         confirmation.snapshot !== JSON.stringify(receipt)
       )
         throw Error("Preview required");
-      if (receipt.extraConfirmation && !again)
+      if (receipt.extraConfirmation && (!again || !confirmation.askedAgain))
         throw Error("Ask again above INR 2000");
       const orderId = randomUUID();
       orders.set(orderId, { created: now(), cancelled: false, receipt });

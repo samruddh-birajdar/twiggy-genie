@@ -1,3 +1,4 @@
+import { plan, editSchema, eligibleForModel } from "./dialogue.ts";
 import { shop } from "./commerce.ts";
 import { picksSchema } from "./recommendations.ts";
 import type { database } from "./database.ts";
@@ -105,7 +106,7 @@ export function chat(
             text: hindi
               ? "Total ₹2,000 se zyada hai. Confirm karne ke liye phir se haan bolo, ya nahi bolo."
               : "This order exceeds ₹2,000. Reply yes again to place it, or no to stop.",
-            confirmationId,
+            confirmationId: approval?.confirmationId,
           });
           return;
         }
@@ -121,6 +122,13 @@ export function chat(
         });
         return;
       }
+      await db?.restrict(req.cookies[cookie], answer);
+      if (answer === "reset filters") {
+        emit({
+          text: "Chat filters cleared. Your saved profile still applies.",
+        });
+        return;
+      }
       if (/^(no|nahi|nahin|mat karo|नहीं|नही)$/.test(answer)) {
         emit({
           text: hindi
@@ -130,10 +138,22 @@ export function chat(
         return;
       }
       const cart = await call("view_cart");
-      let preview =
+      if (cart.blocked) {
+        emit({
+          text: "The current cart conflicts with your filters. Remove conflicting items using the minus buttons, or type reset filters to restore your saved profile.",
+        });
+        return;
+      }
+      const preview =
         /^(preview|checkout|preview order|preview cart|check out|cart dikhao|कार्ट दिखाओ)$/i.test(
           answer,
         );
+      if (preview && !cart.total) {
+        emit({
+          text: "Your cart is empty. Which dish would you like me to add?",
+        });
+        return;
+      }
       if (!preview) {
         const menu = await call("get_menu", { restaurantId: "demo" });
         const query = answer.replace(/[?]+$/, "").trim();
@@ -196,73 +216,111 @@ export function chat(
           });
           return;
         }
-        const tools = (await client.listTools()).tools
-          .filter((t) => ["add_to_cart", "preview_order"].includes(t.name))
-          .map((t) => ({
-            type: "function" as const,
-            function: {
-              name: t.name,
-              description: t.description,
-              parameters: t.inputSchema,
-            },
-          }));
-        const groq = new Groq({ timeout: 14000, maxRetries: 1 });
-        const stream = await groq.chat.completions.create({
-          model: "openai/gpt-oss-120b",
-          stream: true,
-          reasoning_effort: "low",
-          temperature: 0,
-          max_completion_tokens: 900,
-          messages: [
-            {
-              role: "system",
-              content:
-                instructions +
-                (hindi
-                  ? " Speak natural conversational Hinglish in Latin script, even for Hindi audio transcripts. Ek means 1, do means 2. For quantity edits like do kar do use the current cart. For ambiguous dishes ask one short question."
-                  : ""),
-            },
-            ...history,
-            {
-              role: "user",
-              content: JSON.stringify({ menu, cart, request: message }),
-            },
-          ],
-          tools,
-          parallel_tool_calls: false,
-        });
-        let name = "",
-          args = "",
-          hasText = false;
-        for await (const part of stream) {
-          const delta = part.choices[0]?.delta;
-          for (const tool of delta?.tool_calls ?? []) {
-            if (tool.index !== 0) throw Error("multiple");
-            name += tool.function?.name ?? "";
-            args += tool.function?.arguments ?? "";
-          }
-          if (delta?.content && !name) {
-            emit({ text: delta.content });
-            hasText = true;
-          }
-        }
-        if (!name) {
-          if (!hasText) throw Error("empty");
+        const previous = history.at(-1);
+        const decision = plan(
+          answer,
+          menu.items,
+          cart.lines,
+          previous?.role === "assistant" ? previous.content : undefined,
+          history.at(-2)?.role === "user" ? history.at(-2)?.content : undefined,
+        );
+        if ("question" in decision) {
+          emit({ text: decision.question });
           return;
         }
-        if (name === "add_to_cart") {
-          const edit = z
-            .strictObject({
-              dishId: z.string(),
-              quantity: z.int().min(0).max(99),
-            })
-            .parse(JSON.parse(args));
-          const updated = await call(name, edit);
+        if ("edit" in decision) {
+          const updated = await call(
+            "add_to_cart",
+            editSchema.parse(decision.edit),
+          );
           if (!updated.total) {
-            emit({ text: hindi ? "Cart khaali hai." : "Your cart is empty." });
+            emit({ text: "Your cart is empty." });
             return;
           }
-        } else if (name !== "preview_order") throw Error("unsupported");
+        } else {
+          if (decision.readOnly)
+            menu.items = eligibleForModel(
+              menu.items,
+              cart.lines,
+              Number(menu.budget),
+            );
+          if (!Array.isArray(menu.items) || !menu.items.length) {
+            emit({
+              text: "No available dish fits your current limits. Would you like to change the filters?",
+            });
+            return;
+          }
+          const tools = (await client.listTools()).tools
+            .filter((t) => ["add_to_cart", "preview_order"].includes(t.name))
+            .map((t) => ({
+              type: "function" as const,
+              function: {
+                name: t.name,
+                description: t.description,
+                parameters: t.inputSchema,
+              },
+            }));
+          const groq = new Groq({ timeout: 14000, maxRetries: 1 });
+          const stream = await groq.chat.completions.create({
+            model: "openai/gpt-oss-120b",
+            stream: true,
+            reasoning_effort: "low",
+            temperature: 0,
+            max_completion_tokens: 900,
+            messages: [
+              {
+                role: "system",
+                content:
+                  instructions +
+                  (hindi
+                    ? " Speak natural conversational Hinglish in Latin script, even for Hindi audio transcripts. Ek means 1, do means 2. For quantity edits like do kar do use the current cart. For ambiguous dishes ask one short question."
+                    : ""),
+              },
+              ...history,
+              {
+                role: "user",
+                content: JSON.stringify({ menu, cart, request: message }),
+              },
+            ],
+            ...(decision.readOnly ? {} : { tools, parallel_tool_calls: false }),
+          });
+          let name = "",
+            args = "",
+            hasText = false;
+          for await (const part of stream) {
+            const delta = part.choices[0]?.delta;
+            for (const tool of delta?.tool_calls ?? []) {
+              if (tool.index !== 0) throw Error("multiple");
+              name += tool.function?.name ?? "";
+              args += tool.function?.arguments ?? "";
+            }
+            if (delta?.content && !name) {
+              emit({ text: delta.content });
+              hasText = true;
+            }
+          }
+          if (!name) {
+            if (!hasText) throw Error("empty");
+            return;
+          }
+          if (name === "add_to_cart") {
+            if (decision.readOnly) throw Error("tool");
+            const edit = editSchema.parse(JSON.parse(args));
+            if (
+              edit.replaceDishId ||
+              !edit.quantity ||
+              !menu.items.some((d) => d.id === edit.dishId)
+            )
+              throw Error("tool");
+            const updated = await call(name, edit);
+            if (!updated.total) {
+              emit({
+                text: hindi ? "Cart khaali hai." : "Your cart is empty.",
+              });
+              return;
+            }
+          } else if (name !== "preview_order") throw Error("unsupported");
+        }
       }
       const receipt = await call("preview_order");
       const lines = z

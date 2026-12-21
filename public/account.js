@@ -197,7 +197,7 @@ async function openDemo(change = {}) {
   menuPanel.replaceChildren();
   const pick = items.find((d) => d.id === suggestions.pickId);
   const usual = items.find((d) => d.id === suggestions.usualId);
-  if (pick) {
+  if (pick && !cart.blocked) {
     const box = document.createElement("section");
     box.className = "picks";
     function choice(label, dish, query) {
@@ -230,7 +230,13 @@ async function openDemo(change = {}) {
   }
   if (!items.length)
     menuPanel.textContent =
-      "No matching dishes. Check your preferences. This sample menu serves Pune only.";
+      "No matches in our Pune sample menu. Check preferences or type reset filters.";
+  if (cart.blocked) {
+    const warning = document.createElement("p");
+    warning.textContent =
+      "Checkout paused. Remove items that conflict with your filters, or type reset filters to use your saved profile.";
+    menuPanel.append(warning);
+  }
   for (const d of items) {
     const n = cart.lines.find((l) => l.id === d.id)?.quantity ?? 0;
     const row = document.createElement("article");
@@ -273,10 +279,10 @@ async function openDemo(change = {}) {
       group.append(b);
     }
     if (n) {
-      action("−", n - 1);
+      action(cart.blocked ? "Remove" : "−", cart.blocked ? 0 : n - 1);
       group.append(String(n));
     }
-    action(n ? "+" : "Add", n + 1);
+    if (!cart.blocked) action(n ? "+" : "Add", n + 1);
     menuPanel.append(row);
   }
   const summary = document.createElement("footer");
@@ -304,7 +310,8 @@ async function openDemo(change = {}) {
     checkout.type = "button";
     checkout.textContent = "Review order →";
     checkout.onclick = () => suggest("Preview cart");
-    summary.append(strong, small, checkout);
+    summary.append(strong, small);
+    if (!cart.blocked) summary.append(checkout);
   }
   menuPanel.append(summary);
   if (hasOrders && !source) trackOrders();

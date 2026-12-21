@@ -1,3 +1,4 @@
+import { applyLimits, parseLimits } from "./constraints.ts";
 import postgres from "postgres";
 import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -32,6 +33,18 @@ export function database(url: string) {
     async create(p: Profile, token: string) {
       await sql`INSERT INTO twiggy_users(id,profile,token_hash) VALUES (${randomUUID()},${sql.json(p)},${hash(token)})`;
     },
+    async restrict(token: string, message: string) {
+      return sql.begin(async (tx) => {
+        const [row] =
+          await tx`SELECT id,chat_limits FROM twiggy_users WHERE token_hash=${hash(token)} AND expires_at>now() FOR UPDATE`;
+        if (!row) throw Error("Expired session");
+        const limits =
+          message === "reset filters"
+            ? {}
+            : parseLimits(message, row.chat_limits);
+        await tx`UPDATE twiggy_users SET chat_limits=${tx.json(limits)},confirmation=NULL WHERE id=${row.id}`;
+      });
+    },
     async valid(token: string) {
       return !!(
         await sql`SELECT 1 FROM twiggy_users WHERE token_hash=${hash(token)} AND expires_at>now()`
@@ -45,7 +58,10 @@ export function database(url: string) {
         if (!row) throw Error("Expired session");
         const history =
           await tx`SELECT * FROM twiggy_orders WHERE user_id=${row.id}`;
-        const p = profile.parse(row.profile);
+        const p = applyLimits(
+          profile.parse(row.profile),
+          row.chat_limits ?? {},
+        );
         const state: State = {
           cart: row.cart,
           confirmation: row.confirmation ?? undefined,
