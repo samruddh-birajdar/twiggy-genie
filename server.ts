@@ -1,3 +1,4 @@
+import { picksSchema, recommendations } from "./recommendations.ts";
 import { speech } from "./speech.ts";
 import { chat } from "./genie.ts";
 import { rateLimit } from "express-rate-limit";
@@ -148,8 +149,11 @@ function tools(token: string) {
     "get_menu",
     "List eligible items",
     { restaurantId: z.literal("demo") },
-    z.object({ items: z.array(dish) }),
-    (_, u) => ({ items: visible(u).map(menuItem) }),
+    z.object({ items: z.array(dish), suggestions: picksSchema }),
+    (_, u) => ({
+      items: visible(u).map(menuItem),
+      suggestions: recommendations(u.p, u.c),
+    }),
   );
   tool(
     "add_to_cart",

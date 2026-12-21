@@ -74,12 +74,21 @@ test(
       const orders = await events(cookie);
       assert.equal(orders[0].orderId, id);
       assert.equal(orders[0].receipt.total, 330);
+      assert.match(await send("What's my usual?"), /Spicy Jain dal/);
+      assert.match(await send("What should I eat now?"), /IST/);
+      const demo = await (await post("demo", {})).json();
+      assert.equal(demo.cart.total, 0);
+      assert.equal(demo.suggestions.usualId, "dal");
       const owner = cookie;
       cookie = (await post("auth/guest", {})).headers
         .get("set-cookie")!
         .split(";")[0];
       try {
         assert.deepEqual(await events(cookie), []);
+        assert.equal(
+          (await (await post("demo", {})).json()).suggestions.usualId,
+          null,
+        );
       } finally {
         await post("auth/logout", {});
         cookie = owner;
@@ -87,6 +96,7 @@ test(
       assert.match(await send("track order " + id), /placed|accepted/);
       assert.match(await send("cancel order " + id), /cancelled/);
       assert.equal((await events(cookie))[0].status, "CANCELLED");
+      assert.match(await send("My usual"), /No previous dish/);
       assert.match(await send("yes"), /preview/);
     } finally {
       await post("auth/logout", {});

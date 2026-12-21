@@ -32,3 +32,9 @@ GET /api/orders/events uses the session cookie to return the latest three orders
 ## Voice path
 
 MediaRecorder captures up to 20 seconds after permission. POST /api/voice accepts an authenticated audio body up to 1 MiB and forwards it to Groq Whisper. The application stores no audio in PostgreSQL. The response is a draft only. The same chat and confirmation checks apply after submission. Browser speech synthesis is opt-in. Input limits are per IP per server instance.
+
+## Recommendation rules
+
+The web menu and MCP get_menu share recommendations.ts. Consider only open, local, diet-compatible dishes affordable as one additional serving, including delivery once. Rank by appearances in the latest 20 non-cancelled orders, breaking ties by recency. One order counts once per dish regardless of portion count. No separate preference table is needed. The model receives eligible suggestion IDs and a count, not the full order history.
+
+Use IST hours 05–11 for breakfast, 11–16 lunch, 16–19 evening snack, 19–23 dinner and the remaining hours for late night. The sample menu has manually assigned meal tags. Match the current slot first and favor frequently ordered items within it. Fall back to eligible items if the slot has no match. Recompute on menu requests.

@@ -1,3 +1,4 @@
+import { recommendations } from "./recommendations.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { menuItem, allowed, menu, shop, eta } from "./commerce.ts";
 import { randomUUID } from "node:crypto";
@@ -198,6 +199,7 @@ export function accounts(db?: ReturnType<typeof database>) {
           cart,
           budget: p.budget,
           fee: shop.fee,
+          suggestions: recommendations(p, c),
           hasOrders: c.state().orders.length > 0,
         };
       });

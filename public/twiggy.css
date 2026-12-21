@@ -605,3 +605,28 @@ progress {
     margin-top: 4px;
   }
 }
+.picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.picks button {
+  text-align: left;
+  background: #f2f5ef;
+  color: var(--green);
+  padding: 13px;
+  font-size: 14px;
+}
+.picks button:hover {
+  background: #e5eddf;
+  filter: none;
+}
+.picks button + button {
+  background: #fff1e7;
+  color: #963618;
+}
+.picks small {
+  margin-bottom: 5px;
+  font-size: 12px;
+}

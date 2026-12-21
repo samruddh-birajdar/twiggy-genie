@@ -181,7 +181,7 @@ $("#edit").onclick = () => {
 };
 async function openDemo(change = {}) {
   if (change.dishId) confirmationId = undefined;
-  const { items, cart, budget, fee, hasOrders } = await request(
+  const { items, cart, budget, fee, hasOrders, suggestions } = await request(
     "demo",
     "POST",
     change,
@@ -195,6 +195,39 @@ async function openDemo(change = {}) {
   $("#identity").textContent = "Pune sample menu · ₹" + fee + " delivery";
   $("#suggestions button:last-child").hidden = !cart.total;
   menuPanel.replaceChildren();
+  const pick = items.find((d) => d.id === suggestions.pickId);
+  const usual = items.find((d) => d.id === suggestions.usualId);
+  if (pick) {
+    const box = document.createElement("section");
+    box.className = "picks";
+    function choice(label, dish, query) {
+      const button = document.createElement("button");
+      button.type = "button";
+      const reason = document.createElement("small");
+      reason.textContent = label;
+      const title = document.createElement("strong");
+      title.textContent = dish.name + " · ₹" + dish.price + " ↗";
+      button.append(reason, title);
+      button.onclick = () => suggest(query);
+      box.append(button);
+    }
+    choice(
+      (suggestions.matchedTime ? suggestions.meal + " pick" : "Available now") +
+        " · IST",
+      pick,
+      "What should I eat now?",
+    );
+    if (usual)
+      choice(
+        suggestions.count > 1
+          ? "Your usual · " + suggestions.count + " orders"
+          : "Ordered before",
+        usual,
+        "What's my usual?",
+      );
+    menuPanel.append(box);
+    items.sort((a, b) => Number(b.id === pick.id) - Number(a.id === pick.id));
+  }
   if (!items.length)
     menuPanel.textContent =
       "No matching dishes. Check your preferences. This sample menu serves Pune only.";
@@ -437,6 +470,10 @@ function suggest(text) {
   if ($("#send").disabled) return;
   if (matchMedia("(max-width:740px)").matches)
     $("#chat").scrollIntoView({ block: "start" });
+  if (lang() === "hinglish") {
+    if (text === "What should I eat now?") text = "Abhi kya khaun?";
+    if (text === "What's my usual?") text = "Mera usual kya hai?";
+  }
   promptBox.value = text;
   $("#send").click();
 }

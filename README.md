@@ -101,3 +101,9 @@ On HTTPS or localhost, tap the microphone, allow access and tap stop within 20 s
 Run `TEST_VOICE=local node --env-file=.env --test voice.test.ts` with FFmpeg including flite and libopus. This uses a synthetic English recording, typed Hinglish and Devanagari, Groq quota and a disposable guest. It does not test microphone hardware or audible playback.
 
 Session 11 — Codex built the voice controls, transcription endpoint and Hinglish checkout responses and tested transcription, guest authorization, quantity changes and approval.
+
+## Personal and time-based picks
+
+Ask “What should I eat now?” or “Abhi kya khaun?” to see a suggestion for the current IST meal period. After placing a simulated order, ask “What's my usual?” or “Mera usual kya hai?”. These suggestions do not edit the cart. Registered users retain their history across logins. Guest memory is limited to the current guest account.
+
+Session 12 — Codex added deterministic meal and order-history ranking to get_menu, chat and the sample menu. Tests cover IST boundaries, changed constraints, separate guest histories and removal of cancelled orders.
