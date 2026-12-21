@@ -1,3 +1,4 @@
+import { speech } from "./speech.ts";
 import { chat } from "./genie.ts";
 import { rateLimit } from "express-rate-limit";
 import { accounts, cookie } from "./auth.ts";
@@ -36,6 +37,7 @@ app.post("/api/eval/token", async (req, res) => {
   else users.set(hash(token), user(parsed.data));
   res.set("Cache-Control", "no-store").json({ token });
 });
+app.use("/api/voice", speech(db, cookie));
 app.use("/api", accounts(db));
 app.post(
   "/api/chat",
@@ -199,7 +201,9 @@ app.post("/mcp", async (req, res) => {
 app.all("/mcp", (_, res) => res.set("Allow", "POST").sendStatus(405));
 app.use(((err, req, res, next) => {
   if (res.headersSent) return next(err);
-  res.status(err.status === 400 ? 400 : 500).json({ error: "Request failed" });
+  res
+    .status(err.status === 413 ? 413 : err.status === 400 ? 400 : 500)
+    .json({ error: "Request failed" });
 }) as express.ErrorRequestHandler);
 export default app;
 if (!process.env.VERCEL && import.meta.main) app.listen(3000, "127.0.0.1");

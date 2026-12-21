@@ -5,7 +5,7 @@
     content="width=device-width,initial-scale=1"
   />
   <title>Twiggy Genie · Order by chat</title>
-  <link rel="stylesheet" href="/twiggy.css?v=1" />
+  <link rel="stylesheet" href="/twiggy.css?v=voice2" />
   <body>
     <main>
       <header>
@@ -31,13 +31,41 @@
               <strong>Genie</strong><small>AI ordering assistant</small>
             </div>
           </div>
+          <div class="voicebar">
+            <select id="language" aria-label="Chat language">
+              <option value="auto">Auto language</option>
+              <option value="hinglish">Hinglish</option>
+            </select>
+            <button id="speaker" type="button" aria-pressed="false">
+              Read aloud
+            </button>
+          </div>
           <div id="thread" aria-live="polite"></div>
           <div id="suggestions">
             <button type="button">Under ₹200</button
             ><button type="button">Something spicy</button
             ><button type="button">Preview cart</button>
           </div>
+          <small role="status" id="voiceStatus"></small>
           <div class="compose">
+            <button
+              type="button"
+              id="mic"
+              aria-label="Record voice message"
+              aria-pressed="false"
+            >
+              <svg
+                width="21"
+                height="21"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <rect x="9" y="2" width="6" height="13" rx="3" />
+                <path d="M5 10v2a7 7 0 0014 0v-2M12 19v4" />
+              </svg>
+            </button>
             <input
               aria-label="Message Genie"
               autocomplete="off"
@@ -47,7 +75,7 @@
             /><button type="button" id="send" aria-label="Send">↑</button>
           </div>
           <small class="privacy"
-            >Chat uses Groq. Leave out personal details.</small
+            >Text and recordings go to Groq. Avoid personal details.</small
           >
         </section>
         <section id="orders" aria-label="Recent simulated orders"></section>
@@ -128,6 +156,6 @@
         <button type="button" id="switch"></button>
       </form>
     </main>
-    <script type="module" src="/account.js?v=studio1"></script>
+    <script type="module" src="/account.js?v=voice2"></script>
   </body>
 </html>

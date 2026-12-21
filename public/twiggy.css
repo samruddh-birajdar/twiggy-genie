@@ -543,3 +543,65 @@ progress {
     margin-bottom: 10px;
   }
 }
+.voicebar {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  padding-top: 10px;
+}
+.voicebar select,
+.voicebar button {
+  margin: 0;
+  width: auto;
+  font-size: 13px;
+  padding: 8px 10px;
+  background: #f2f5ef;
+  color: var(--green);
+  border: 1px solid var(--line);
+}
+.voicebar button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+#mic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: #f2f5ef;
+  color: var(--green);
+  width: 42px;
+  height: 44px;
+  padding: 0;
+}
+#mic[aria-pressed="true"] {
+  background: #ffe4db;
+}
+#mic[aria-pressed="true"] svg {
+  display: none;
+}
+#mic[aria-pressed="true"]:before {
+  content: "";
+  background: var(--orange);
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+#voiceStatus:not(:empty) {
+  margin: 6px 0;
+  color: var(--green);
+}
+#prompt {
+  flex: 1;
+}
+@media (max-width: 740px) {
+  #chat {
+    height: clamp(485px, 70svh, 650px);
+  }
+  .voicebar select,
+  .voicebar button {
+    font-size: 12px;
+  }
+  #thread:empty:before {
+    margin-top: 4px;
+  }
+}

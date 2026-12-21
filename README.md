@@ -91,3 +91,13 @@ Run `npm run eval:sample` with Node 24 after npm ci. The runner starts an isolat
 | Model spend | $0 (no model calls) |
 
 Session 10 — Codex built this suite. Initially 26/32 passed. Ground nuts, moongphali, peanut oil, nuts, peanut and egg in a single field, and anda slipped through. Normalizing these terms before menu and cart checks fixed those six cases. The generic nuts restriction conservatively includes peanuts. The vocabulary is limited. This run exercises stored profile constraints and the four sample dishes, not natural language understanding or the official evaluation. Separate regression tests cover unknown allergen metadata and description fields. Run npm run test:live to verify the public deployment with the moongphali restriction.
+
+## Voice and Hinglish
+
+Choose Hinglish in the chat language selector for Roman Hindi replies and Hindi transcription. Auto language also accepts mixed typed requests. Try “Ek dal cart mein add karo”, “do kar do”, then “haan” or “nahi”. Checkout requires a current preview. Large orders require a second affirmative reply.
+
+On HTTPS or localhost, tap the microphone, allow access and tap stop within 20 seconds. Groq Whisper transcribes the recording. Check the editable draft and press Send. Only Send submits a message to Genie. Enable Read aloud to play replies using the browser speech engine. Voice availability and pronunciation depend on the device. Avoid sensitive information in messages and recordings.
+
+Run `TEST_VOICE=local node --env-file=.env --test voice.test.ts` with FFmpeg including flite and libopus. This uses a synthetic English recording, typed Hinglish and Devanagari, Groq quota and a disposable guest. It does not test microphone hardware or audible playback.
+
+Session 11 — Codex built the voice controls, transcription endpoint and Hinglish checkout responses and tested transcription, guest authorization, quantity changes and approval.

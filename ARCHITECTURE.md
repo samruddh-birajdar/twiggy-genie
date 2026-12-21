@@ -28,3 +28,7 @@ The browser sends a session cookie to Express. Genie connects an MCP SDK client 
 ## Order events
 
 GET /api/orders/events uses the session cookie to return the latest three orders plus any other active orders. A short Server-Sent Events stream samples the simulated lifecycle every seven seconds. EventSource reconnects while orders are active. The client stops listening on sign-out or when all orders are terminal. Explicit track and cancel commands use the MCP tools.
+
+## Voice path
+
+MediaRecorder captures up to 20 seconds after permission. POST /api/voice accepts an authenticated audio body up to 1 MiB and forwards it to Groq Whisper. The application stores no audio in PostgreSQL. The response is a draft only. The same chat and confirmation checks apply after submission. Browser speech synthesis is opt-in. Input limits are per IP per server instance.

@@ -1,3 +1,4 @@
+import { lang, resetVoice, speak } from "./voice.js?v=2";
 const $ = (selector) => document.querySelector(selector);
 const form = $("form"),
   notice = $("#status"),
@@ -31,6 +32,7 @@ function show(next, user) {
   stopTracking();
   $("#orders").replaceChildren();
   lastStatus.clear();
+  resetVoice();
   mode = next;
   form.dataset.screen = next;
   form.reset();
@@ -103,6 +105,7 @@ async function request(path, method, body) {
   if (response.status !== 204) return response.json();
 }
 async function busy(fn) {
+  if (promptBox.readOnly) resetVoice();
   $("#send").disabled =
     guest.disabled =
     submit.disabled =
@@ -168,6 +171,7 @@ form.onsubmit = (event) => {
 
 const menuPanel = $("#menu");
 $("#edit").onclick = () => {
+  resetVoice();
   $("#chat").hidden = menuPanel.hidden = $("#edit").hidden = true;
   $("#details").hidden = submit.hidden = false;
   form.dataset.screen = "profile";
@@ -290,7 +294,8 @@ $("#send").onclick = () =>
   busy(async () => {
     const message = promptBox.value.trim();
     if (!message) return;
-    const payload = { message, history, confirmationId };
+    $("#voiceStatus").textContent = "";
+    const payload = { message, history, confirmationId, language: lang() };
     confirmationId = undefined;
     promptBox.value = "";
     bubble("p", message).className = "question";
@@ -335,6 +340,7 @@ $("#send").onclick = () =>
       }
       if (!response.textContent || buffer)
         throw Error("Incomplete reply. Check the cart.");
+      speak(response.textContent);
       history = [
         ...history,
         { role: "user", content: message },
