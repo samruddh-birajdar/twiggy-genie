@@ -32,6 +32,7 @@ function show(next, user) {
   $("#orders").replaceChildren();
   lastStatus.clear();
   mode = next;
+  form.dataset.screen = next;
   form.reset();
   $("#cart-warning").hidden = mode !== "profile";
   const signed = mode === "profile",
@@ -52,11 +53,14 @@ function show(next, user) {
   $("h1").textContent = signed
     ? "Your preferences"
     : login
-      ? "Welcome to Twiggy"
+      ? "What’s cooking?"
       : "Create an account";
-  $("#identity").textContent =
-    user?.email ??
-    (signed ? "Guest demo · Signing out ends access. Use sample details." : "");
+  $("#identity").textContent = login
+    ? "Tell Genie your cravings, budget and preferences. Review your cart before you order."
+    : (user?.email ??
+      (signed
+        ? "Guest demo · Signing out ends access. Use sample details."
+        : ""));
   submit.textContent = signed
     ? "Save preferences"
     : login
@@ -166,7 +170,9 @@ const menuPanel = $("#menu");
 $("#edit").onclick = () => {
   $("#chat").hidden = menuPanel.hidden = $("#edit").hidden = true;
   $("#details").hidden = submit.hidden = false;
+  form.dataset.screen = "profile";
   $("h1").textContent = "Your preferences";
+  $("#identity").textContent = "Update your delivery and food preferences.";
   notice.textContent = "";
 };
 async function openDemo(change = {}) {
@@ -178,8 +184,12 @@ async function openDemo(change = {}) {
   );
   $("#details").hidden = submit.hidden = true;
   $("#chat").hidden = menuPanel.hidden = $("#edit").hidden = false;
+  form.dataset.screen = "kitchen";
   $("h1").textContent = "Demo Kitchen";
+  $("#suggestions").hidden = !!thread.childElementCount;
+
   $("#identity").textContent = "Pune sample menu · ₹" + fee + " delivery";
+  $("#suggestions button:last-child").hidden = !cart.total;
   menuPanel.replaceChildren();
   if (!items.length)
     menuPanel.textContent =
@@ -192,7 +202,16 @@ async function openDemo(change = {}) {
     const desc = document.createElement("small");
     desc.textContent = "₹" + d.price + " · " + d.minutes + " min";
     label.append(desc);
+    if (["dal", "poha"].includes(d.id)) {
+      const image = document.createElement("img");
+      image.src = "/" + d.id + ".webp";
+      image.alt = "";
+      row.append(image);
+    }
     row.append(label);
+    const group = document.createElement("div");
+    row.append(group);
+
     function action(text, q) {
       const b = document.createElement("button");
       b.type = "button";
@@ -208,11 +227,17 @@ async function openDemo(change = {}) {
             $("#edit").disabled = false;
           }
         });
-      row.append(b);
+      b.setAttribute(
+        "aria-label",
+        text === "Add"
+          ? "Add " + d.name
+          : (q > n ? "Increase " : "Decrease ") + d.name,
+      );
+      group.append(b);
     }
     if (n) {
       action("−", n - 1);
-      row.append(String(n));
+      group.append(String(n));
     }
     action(n ? "+" : "Add", n + 1);
     menuPanel.append(row);
@@ -225,10 +250,30 @@ async function openDemo(change = {}) {
       (budget - cart.total) +
       " left"
     : "Your cart is empty · ₹" + budget + " budget";
+  if (cart.total) {
+    summary.replaceChildren();
+    for (const line of cart.lines) {
+      const p = document.createElement("p");
+      p.textContent =
+        line.quantity + " × " + line.name + " · ₹" + line.price * line.quantity;
+      summary.append(p);
+    }
+    const strong = document.createElement("strong");
+    strong.textContent =
+      "Total ₹" + cart.total + " · ₹" + (budget - cart.total) + " left";
+    const small = document.createElement("small");
+    small.textContent = "Includes ₹" + fee + " delivery";
+    const checkout = document.createElement("button");
+    checkout.type = "button";
+    checkout.textContent = "Review order →";
+    checkout.onclick = () => suggest("Preview cart");
+    summary.append(strong, small, checkout);
+  }
   menuPanel.append(summary);
   if (hasOrders && !source) trackOrders();
 }
 function bubble(tag, text) {
+  $("#suggestions").hidden = true;
   const el = document.createElement(tag);
   el.textContent = text;
   thread.append(el);
@@ -382,4 +427,13 @@ function trackOrders() {
     if (!active) stopTracking();
   };
 }
+function suggest(text) {
+  if ($("#send").disabled) return;
+  if (matchMedia("(max-width:740px)").matches)
+    $("#chat").scrollIntoView({ block: "start" });
+  promptBox.value = text;
+  $("#send").click();
+}
+for (const chip of document.querySelectorAll("#suggestions button"))
+  chip.onclick = () => suggest(chip.textContent);
 busy(load);

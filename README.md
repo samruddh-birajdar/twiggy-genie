@@ -75,3 +75,5 @@ Session 7 — Codex integrated Groq and the MCP SDK, added checkout approval che
 After confirmation the order panel shows the receipt and delivery progress. Each simulated stage lasts one minute. Cancel before preparation using the button or send `cancel order <full order ID>`. Use `track order <full order ID>` to check status.
 
 Session 8 — Codex added session-scoped order events, progress and cancellation. The first post-deploy tracking test got a generic menu reply. A rerun passed, and browser testing confirmed placement and cancellation. These synthetic checks do not replace the official evaluation.
+
+Session 9 — Codex redesigned the guest entry, chat and cart, generated illustrative dal and poha images and tested the ordering preview at desktop and mobile widths. Images are illustrative. Refer to the menu data for ingredients.

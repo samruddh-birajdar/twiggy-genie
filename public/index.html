@@ -4,292 +4,130 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Twiggy Genie | Your account</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-    body {
-      margin: 0;
-      background: #fff8ed;
-      color: #242c20;
-      font: 16px system-ui;
-    }
-    main {
-      max-width: 600px;
-      margin: 5vh auto;
-      padding: 24px;
-    }
-    header {
-      font: bold 24px Georgia;
-      color: #a13312;
-      margin-bottom: 24px;
-    }
-    form {
-      background: white;
-      padding: clamp(16px, 5vw, 36px);
-      border-radius: 26px;
-      box-shadow: 0 12px 45px #56320910;
-    }
-    h1 {
-      font: bold 34px Georgia;
-      margin: 0 0 12px;
-    }
-    label {
-      display: block;
-      margin: 16px 0;
-      font-weight: 600;
-      font-size: 14px;
-    }
-    input,
-    select,
-    button {
-      font: inherit;
-      padding: 13px;
-      width: 100%;
-      border: 1px solid #ccc8bc;
-      border-radius: 12px;
-      background: white;
-      color: inherit;
-      margin-top: 6px;
-      font-size: 16px;
-    }
-    button {
-      cursor: pointer;
-      font-weight: bold;
-      background: #254531;
-      color: white;
-      border: none;
-    }
-    button:disabled {
-      opacity: 0.6;
-    }
-    #switch {
-      color: #97330d;
-      background: transparent;
-    }
-    small {
-      color: #606659;
-      font-weight: 400;
-    }
-    #status {
-      color: #97330d;
-    }
-    p {
-      overflow-wrap: anywhere;
-    }
-    #guest {
-      background: #b83610;
-      padding: 17px;
-      font-size: 18px;
-    }
-    #quick {
-      text-align: center;
-    }
-    #quick p {
-      font-size: 14px;
-      color: #51594c;
-    }
-    #quick h2 {
-      font: 600 14px system-ui;
-      margin-top: 28px;
-      display: flex;
-      gap: 14px;
-      align-items: center;
-    }
-    #quick h2:before,
-    #quick h2:after {
-      content: "";
-      flex: 1;
-      height: 1px;
-      background: #deded5;
-    }
-    button:hover {
-      filter: brightness(0.91);
-    }
-    #menu article {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      padding: 20px 0;
-      border-top: 1px solid #eae3da;
-    }
-    #menu button {
-      width: auto;
-      padding: 8px 14px;
-      margin: 0;
-      background: #ac3715;
-    }
-    #menu small {
-      display: block;
-      margin-top: 5px;
-    }
-    #menu footer {
-      background: #edf4ea;
-      border-radius: 14px;
-      padding: 18px;
-      line-height: 1.7;
-    }
-    #edit {
-      background: white;
-      color: #254531;
-      border-color: #254531;
-      margin-top: 18px;
-    }
-    #chat {
-      background: #f6f7ef;
-      border-radius: 16px;
-      padding: 16px;
-      margin: 18px 0;
-    }
-    #thread {
-      max-height: 280px;
-      overflow: auto;
-    }
-    #thread p {
-      padding: 10px;
-      background: white;
-      border-radius: 12px;
-      white-space: pre-wrap;
-      margin: 8px 0;
-    }
-    #thread .question {
-      background: #254531;
-      color: white;
-      margin-left: 12%;
-    }
-    #chat div:last-child {
-      display: flex;
-      gap: 6px;
-    }
-    #chat button {
-      width: auto;
-    }
-    #chat input {
-      min-width: 0;
-    }
-    #thread small {
-      display: block;
-      overflow-wrap: anywhere;
-    }
-    #orders article {
-      padding: 16px;
-      border: 1px solid #d4dece;
-      border-radius: 18px;
-      margin-bottom: 12px;
-    }
-    #orders progress {
-      width: 100%;
-      accent-color: #254531;
-    }
-    #orders button {
-      background: #fff3e8;
-      color: #94341a;
-    }
-    #orders small {
-      display: block;
-      margin: 8px 0;
-    }
-  </style>
-  <main>
-    <header>✳ Twiggy Genie</header>
-    <form hidden>
-      <h1></h1>
-      <p id="identity"></p>
-      <section id="chat" hidden>
-        <strong>✳ Ask Genie</strong>
-        <p>Try “Add one dal” or “What can I get under ₹200?”</p>
-        <small
-          >Simulated orders only. Messages go to Groq. Leave out personal
-          details.</small
-        >
-        <div id="thread" aria-live="polite"></div>
-        <div>
-          <input
-            aria-label="Message Genie"
-            autocomplete="off"
-            maxlength="500"
-            placeholder="Ask about the menu…"
-            id="prompt"
-          /><button type="button" id="send">Send</button>
+  <title>Twiggy Genie · Order by chat</title>
+  <link rel="stylesheet" href="/twiggy.css?v=1" />
+  <body>
+    <main>
+      <header>
+        <b><i>✦</i> twiggy<span>genie</span></b
+        ><small class="flag">Order simulator</small>
+      </header>
+      <form hidden>
+        <aside>
+          <div class="caption">
+            <small>ON THE MENU</small><strong>Spicy Jain dal</strong
+            ><span>₹150 &nbsp; · &nbsp; 21 min</span>
+          </div>
+        </aside>
+        <div class="authhead">
+          <small class="eyebrow">AI FOOD ASSISTANT</small>
+          <h1></h1>
+          <p id="identity"></p>
         </div>
-      </section>
-      <section id="orders" aria-label="Recent simulated orders"></section>
-      <section id="menu" hidden></section>
-      <button type="button" id="edit" hidden>Edit preferences</button>
-      <section id="quick">
-        <button type="button" id="guest">Try as guest →</button>
-        <p>No signup needed. Start with a private demo profile.</p>
-        <h2>Or sign in with email</h2>
-      </section>
-      <section id="credentials">
-        <label
-          >Email<input
-            type="email"
-            autocomplete="email"
-            name="email"
-            required
-            maxlength="254"
-        /></label>
-        <label
-          >Password <small id="hint">12–128 characters</small
-          ><input
-            type="password"
-            name="password"
-            required
-            minlength="12"
-            maxlength="128"
-        /></label>
-      </section>
-      <section id="details">
-        <label
-          >Delivery address<input
-            autocomplete="street-address"
-            required
-            minlength="3"
-            maxlength="300"
-            name="address"
-        /></label>
-        <label
-          >City<input
-            autocomplete="address-level2"
-            name="city"
-            required
-            maxlength="80"
-            placeholder="Pune"
-        /></label>
-        <label
-          >Diet<select name="diet" required>
-            <option value="">Choose your diet</option>
-            <option value="veg">Vegetarian</option>
-            <option value="jain">Jain</option>
-            <option value="eggetarian">Eggetarian</option>
-            <option value="nonveg">Non-vegetarian</option>
-          </select></label
-        >
-        <label
-          >Allergens <small>Separate with commas</small
-          ><input name="allergens" placeholder="Peanuts, eggs"
-        /></label>
-        <label
-          >Default budget (₹)<input
-            name="budget"
-            required
-            type="number"
-            min="1"
-            max="1000000"
-            value="500"
-        /></label>
-        <small id="cart-warning" hidden
-          >Changing your city, diet, allergens or budget clears your cart.
-          Saving resets checkout approval.</small
-        >
-      </section>
-      <p id="status" role="status"></p>
-      <button type="submit"></button>
-      <button type="button" id="switch"></button>
-    </form>
-  </main>
-  <script type="module" src="/account.js?v=genie3"></script>
+        <section id="chat" hidden>
+          <div class="chathead">
+            <i>✦</i>
+            <div>
+              <strong>Genie</strong><small>AI ordering assistant</small>
+            </div>
+          </div>
+          <div id="thread" aria-live="polite"></div>
+          <div id="suggestions">
+            <button type="button">Under ₹200</button
+            ><button type="button">Something spicy</button
+            ><button type="button">Preview cart</button>
+          </div>
+          <div class="compose">
+            <input
+              aria-label="Message Genie"
+              autocomplete="off"
+              maxlength="500"
+              placeholder="Tell Genie what you’re craving…"
+              id="prompt"
+            /><button type="button" id="send" aria-label="Send">↑</button>
+          </div>
+          <small class="privacy"
+            >Chat uses Groq. Leave out personal details.</small
+          >
+        </section>
+        <section id="orders" aria-label="Recent simulated orders"></section>
+        <section id="menu" hidden></section>
+        <button type="button" id="edit" hidden>Edit preferences</button>
+        <section id="quick">
+          <button type="button" id="guest">Try as guest →</button>
+          <p>No signup needed. Orders are simulated.</p>
+          <h2>Or sign in with email</h2>
+        </section>
+        <section id="credentials">
+          <label
+            >Email<input
+              placeholder="you@example.com"
+              type="email"
+              autocomplete="email"
+              name="email"
+              required
+              maxlength="254"
+          /></label>
+          <label
+            >Password <small id="hint">12–128 characters</small
+            ><input
+              placeholder="Enter your password"
+              type="password"
+              name="password"
+              required
+              minlength="12"
+              maxlength="128"
+          /></label>
+        </section>
+        <section id="details">
+          <label
+            >Delivery address<input
+              autocomplete="street-address"
+              required
+              minlength="3"
+              maxlength="300"
+              name="address"
+          /></label>
+          <label
+            >City<input
+              autocomplete="address-level2"
+              name="city"
+              required
+              maxlength="80"
+              placeholder="Pune"
+          /></label>
+          <label
+            >Diet<select name="diet" required>
+              <option value="">Choose your diet</option>
+              <option value="veg">Vegetarian</option>
+              <option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option>
+              <option value="nonveg">Non-vegetarian</option>
+            </select></label
+          >
+          <label
+            >Allergens <small>Separate with commas</small
+            ><input name="allergens" placeholder="Peanuts, eggs"
+          /></label>
+          <label
+            >Default budget (₹)<input
+              name="budget"
+              required
+              type="number"
+              min="1"
+              max="1000000"
+              value="500"
+          /></label>
+          <small id="cart-warning" hidden
+            >Changing your city, diet, allergens or budget clears your cart.
+            Saving resets checkout approval.</small
+          >
+        </section>
+        <p id="status" role="status"></p>
+        <button type="submit"></button>
+        <button type="button" id="switch"></button>
+      </form>
+    </main>
+    <script type="module" src="/account.js?v=studio1"></script>
+  </body>
 </html>
