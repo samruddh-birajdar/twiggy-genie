@@ -52,6 +52,22 @@ export function accounts(db?: ReturnType<typeof database>) {
       message: { error: "Please wait a minute before trying again." },
     }),
   );
+  // Guest rows have no usable password and cannot sign in via email.
+  router.post("/auth/guest", async (_, res) => {
+    const token = randomUUID(),
+      id = randomUUID();
+    const prefs = { city: "Pune", diet: "veg", budget: 500, allergens: [] };
+    const address = "Demo address, FC Road";
+    await sql.begin(async (tx) => {
+      await tx`DELETE FROM twiggy_users u USING twiggy_accounts a WHERE u.id=a.user_id AND a.password_hash='!guest' AND u.expires_at<=now()`;
+      await tx`INSERT INTO twiggy_users(id,profile,token_hash) VALUES (${id},${tx.json(prefs)},${hash(token)})`;
+      await tx`INSERT INTO twiggy_accounts(user_id,email,password_hash,address) VALUES (${id},${id + "@guest.invalid"},'!guest',${address})`;
+    });
+    res
+      .cookie(cookie, token, options)
+      .status(201)
+      .json({ email: null, address, ...prefs });
+  });
   router.post("/auth/signup", async (req, res) => {
     const input = signup.safeParse(req.body);
     if (!input.success)
@@ -75,12 +91,10 @@ export function accounts(db?: ReturnType<typeof database>) {
         "constraint_name" in e &&
         e.constraint_name === "twiggy_accounts_email_key"
       )
-        return res
-          .status(409)
-          .json({
-            error:
-              "This email is already registered. Sign in or use a different email.",
-          });
+        return res.status(409).json({
+          error:
+            "This email is already registered. Sign in or use a different email.",
+        });
       throw e;
     }
     res
@@ -93,7 +107,7 @@ export function accounts(db?: ReturnType<typeof database>) {
     if (!input.success) return res.sendStatus(401);
     const { email, password } = input.data;
     const [account] =
-      await sql`SELECT user_id,password_hash FROM twiggy_accounts WHERE email=${email}`;
+      await sql`SELECT user_id,password_hash FROM twiggy_accounts WHERE email=${email} AND password_hash<>'!guest'`;
     const valid = await verify(
       account?.password_hash ?? (await dummy),
       password,
@@ -115,7 +129,7 @@ export function accounts(db?: ReturnType<typeof database>) {
   });
   router.get("/profile", async (_, res) => {
     const [row] =
-      await sql`SELECT email,address,profile FROM twiggy_users u JOIN twiggy_accounts a ON u.id=a.user_id WHERE token_hash=${res.locals.key} AND expires_at>now()`;
+      await sql`SELECT CASE WHEN password_hash<>'!guest' THEN email END AS email,address,profile FROM twiggy_users u JOIN twiggy_accounts a ON u.id=a.user_id WHERE token_hash=${res.locals.key} AND expires_at>now()`;
     if (!row) return res.sendStatus(401);
     res.json({ email: row.email, address: row.address, ...row.profile });
   });
@@ -128,7 +142,7 @@ export function accounts(db?: ReturnType<typeof database>) {
       const [row] =
         await tx`UPDATE twiggy_users u SET profile=${tx.json(prefs)},confirmation=NULL,
       cart=CASE WHEN profile IS DISTINCT FROM ${tx.json(prefs)}::jsonb THEN '[]'::jsonb ELSE cart END
-      FROM twiggy_accounts a WHERE a.user_id=u.id AND token_hash=${res.locals.key} AND expires_at>now() RETURNING u.id,a.email`;
+      FROM twiggy_accounts a WHERE a.user_id=u.id AND token_hash=${res.locals.key} AND expires_at>now() RETURNING u.id,CASE WHEN a.password_hash<>'!guest' THEN a.email END AS email`;
       if (!row) return;
       await tx`UPDATE twiggy_accounts SET address=${address} WHERE user_id=${row.id}`;
       return { email: row.email, ...input.data };

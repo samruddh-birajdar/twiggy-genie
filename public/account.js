@@ -3,6 +3,16 @@ const form = $("form"),
   notice = $("#status"),
   toggle = $("#switch"),
   submit = $("[type=submit]");
+const guest = $("#guest");
+guest.onclick = () =>
+  busy(async () => {
+    guest.textContent = "Opening demo…";
+    try {
+      show("profile", await request("auth/guest", "POST", {}));
+    } finally {
+      guest.textContent = "Try as guest →";
+    }
+  });
 let mode;
 function show(next, user) {
   mode = next;
@@ -10,6 +20,8 @@ function show(next, user) {
   $("#cart-warning").hidden = mode !== "profile";
   const signed = mode === "profile",
     login = mode === "login";
+  $("#quick").hidden = !login;
+  $("#hint").hidden = login;
   for (const [section, hidden] of [
     [$("#credentials"), signed],
     [$("#details"), login],
@@ -24,9 +36,11 @@ function show(next, user) {
   $("h1").textContent = signed
     ? "Your preferences"
     : login
-      ? "Welcome back"
+      ? "Welcome to Twiggy"
       : "Create an account";
-  $("#identity").textContent = user?.email ?? "";
+  $("#identity").textContent =
+    user?.email ??
+    (signed ? "Guest demo · Signing out ends access. Use sample details." : "");
   submit.textContent = signed
     ? "Save preferences"
     : login
@@ -65,7 +79,7 @@ async function request(path, method, body) {
   if (response.status !== 204) return response.json();
 }
 async function busy(fn) {
-  submit.disabled = toggle.disabled = true;
+  guest.disabled = submit.disabled = toggle.disabled = true;
   notice.textContent = "";
   try {
     await fn();
@@ -73,7 +87,7 @@ async function busy(fn) {
     if (form.hidden) show("login");
     notice.textContent = error.message;
   } finally {
-    submit.disabled = toggle.disabled = false;
+    guest.disabled = submit.disabled = toggle.disabled = false;
   }
 }
 async function load() {

@@ -49,3 +49,9 @@ POST /api/auth/signup accepts email, password (12–128 characters), address, ci
 For deployment use HTTPS and NODE_ENV=production. Configure proxy handling for the actual host before relying on IP throttling across instances. Run database tests only against a dedicated test database.
 
 Session 4 — Codex implemented and tested the account API and browser forms. Five tests passed against Neon. Browser signup, budget editing, sign-out and sign-in were verified with a temporary account.
+
+## Quick demo
+
+Open the [live app](https://twiggy-genie-snowy.vercel.app/) and choose **Try as guest**. A private sample profile opens without credentials. Access ends on sign-out or session expiry (up to 24 hours). Expired guest rows are removed on the next guest creation. Use email signup for a reusable account.
+
+Session 5 — Codex added guest access and tested session isolation and revocation.

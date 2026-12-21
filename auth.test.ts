@@ -43,6 +43,15 @@ test("account lifecycle and commerce isolation", { skip: !db }, async (t) => {
   const session = (r: Response) => r.headers.get("set-cookie")!.split(";")[0];
   const token = (s: string) => s.split("=")[1];
   try {
+    const g = session(await request("auth/guest", 201, "", {}));
+    const h = session(await request("auth/guest", 201, "", {}));
+    await request("profile", 200, g, { ...prefs, budget: 350 });
+    const otherGuest = await (await request("profile", 200, h)).json();
+    assert.equal(otherGuest.email, null);
+    assert.equal(otherGuest.budget, 500);
+    await request("auth/logout", 204, g, {});
+    await request("profile", 401, g);
+    await request("auth/logout", 204, h, {});
     await request("profile", 401);
     await request("auth/signup", 400, "", { ...data, password: "short" });
     const signup = await request("auth/signup", 201, "", data);

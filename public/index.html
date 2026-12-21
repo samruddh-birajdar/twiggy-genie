@@ -78,12 +78,46 @@
     p {
       overflow-wrap: anywhere;
     }
+    #guest {
+      background: #b83610;
+      padding: 17px;
+      font-size: 18px;
+    }
+    #quick {
+      text-align: center;
+    }
+    #quick p {
+      font-size: 14px;
+      color: #51594c;
+    }
+    #quick h2 {
+      font: 600 14px system-ui;
+      margin-top: 28px;
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+    #quick h2:before,
+    #quick h2:after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: #deded5;
+    }
+    button:hover {
+      filter: brightness(0.91);
+    }
   </style>
   <main>
     <header>✳ Twiggy Genie</header>
     <form hidden>
       <h1></h1>
       <p id="identity"></p>
+      <section id="quick">
+        <button type="button" id="guest">Try as guest →</button>
+        <p>No signup needed. Start with a private demo profile.</p>
+        <h2>Or sign in with email</h2>
+      </section>
       <section id="credentials">
         <label
           >Email<input
@@ -94,7 +128,7 @@
             maxlength="254"
         /></label>
         <label
-          >Password <small>12–128 characters</small
+          >Password <small id="hint">12–128 characters</small
           ><input
             type="password"
             name="password"
@@ -152,5 +186,5 @@
       <button type="button" id="switch"></button>
     </form>
   </main>
-  <script type="module" src="/account.js"></script>
+  <script type="module" src="/account.js?v=guest1"></script>
 </html>
