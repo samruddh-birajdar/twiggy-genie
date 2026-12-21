@@ -30,10 +30,12 @@ Use the returned token in the Authorization header as Bearer followed by a space
 
 All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Keep this server local.
 
-Pending work includes signup, addresses, hosted Neon verification, the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
+Pending work includes signup, addresses, the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
 
 ## AI usage log
 
 Session 1 — Codex reviewed the portal brief, drafted the TypeScript prototype, synthetic fixtures, tests and documentation, and ran local checks. Review the checkout rules before submission.
 
 Session 2 — Codex added PostgreSQL storage and verified isolation, restart persistence and concurrent checkout against local PostgreSQL 16.
+
+Session 3 — Codex applied schema.sql on Neon PostgreSQL 16 and ran `node --env-file=.env --test *.test.ts` against the pooled endpoint. All four tests passed, including cross-user isolation and concurrent checkout. These are synthetic integration tests, separate from official intent evaluations.
