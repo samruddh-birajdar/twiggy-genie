@@ -64,16 +64,59 @@ export const menu = [
   },
 ];
 type Dish = (typeof menu)[number];
-const canonical = (s: string) =>
-  normalize(s)
-    .replace(/^(peanuts?|groundnuts?)$/, "peanut")
-    .replace(/^eggs?$/, "egg");
+// Keep descriptive text outside the tool payload, including stored receipts.
+export function menuItem(d: Dish): Dish {
+  const { id, name, price, veg, jain, egg, allergens, prep } = d;
+  return { id, name, price, veg, jain, egg, allergens, prep };
+}
+function allergenTags(values: string[]) {
+  const tags = new Set<string>();
+  for (const raw of values) {
+    for (const part of normalize(raw.normalize("NFKC")).split(
+      /[,;/|&]|\band\b/,
+    )) {
+      const value = part.replace(/[-_]+/g, " ").trim();
+      if (!value) continue;
+      tags.add(value);
+      if (
+        /\b(peanuts?|ground *nuts?|m[ou]+ng *ph?al[iy]|shengdana)\b/.test(
+          value,
+        ) ||
+        /मूंगफली|मूँगफली|शेंगदाण/.test(value)
+      )
+        tags.add("peanut");
+      if (/\b(eggs?|anda|ande)\b/.test(value) || /अंड/.test(value))
+        tags.add("egg");
+      if (/^(nut|nuts|nut allergy)$/.test(value)) {
+        tags.add("peanut");
+        tags.add("tree nut");
+      }
+      if (
+        /\b(almonds?|walnuts?|cashews?|pistachios?|tree nuts?|hazelnuts?)\b/.test(
+          value,
+        )
+      )
+        tags.add("tree nut");
+    }
+  }
+  return tags;
+}
 export function allowed(p: Profile, d: Dish) {
   if (
     !Array.isArray(d.allergens) ||
-    p.allergens.some((a) => d.allergens.map(canonical).includes(canonical(a)))
+    d.allergens.some(
+      (a) =>
+        typeof a !== "string" ||
+        !a.trim() ||
+        /^(unknown|unspecified|n\/a)$/i.test(a.trim()),
+    )
   )
     return false;
+  const blocked = allergenTags(p.allergens);
+  const present = allergenTags(d.allergens);
+  if (d.egg) present.add("egg");
+  for (const tag of blocked) if (present.has(tag)) return false;
+  if (d.egg && d.veg) return false;
   switch (p.diet) {
     case "jain":
       return d.veg && d.jain;
@@ -124,7 +167,7 @@ export function commerce(
       const dish = menu.find((d) => d.id === id);
       if (!dish || !allowed(p, dish))
         throw Error("Dish unavailable for profile");
-      return { ...dish, quantity };
+      return { ...menuItem(dish), quantity };
     });
     const fee = lines.length ? shop.fee : 0;
     const total = lines.reduce((sum, d) => sum + d.price * d.quantity, fee);

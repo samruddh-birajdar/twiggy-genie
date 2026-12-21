@@ -7,7 +7,15 @@ import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { profile, commerce, shop, menu, allowed, eta } from "./commerce.ts";
+import {
+  menuItem,
+  profile,
+  commerce,
+  shop,
+  menu,
+  allowed,
+  eta,
+} from "./commerce.ts";
 
 import { database, hash, type User } from "./database.ts";
 export const db = process.env.DATABASE_URL
@@ -139,7 +147,7 @@ function tools(token: string) {
     "List eligible items",
     { restaurantId: z.literal("demo") },
     z.object({ items: z.array(dish) }),
-    (_, u) => ({ items: visible(u) }),
+    (_, u) => ({ items: visible(u).map(menuItem) }),
   );
   tool(
     "add_to_cart",

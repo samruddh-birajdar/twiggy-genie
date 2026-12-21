@@ -1,5 +1,5 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { allowed, menu, shop, eta } from "./commerce.ts";
+import { menuItem, allowed, menu, shop, eta } from "./commerce.ts";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -194,7 +194,7 @@ export function accounts(db?: ReturnType<typeof database>) {
             ? c.edit(change.dishId, change.quantity)
             : c.view();
         return {
-          items: items.map((d) => ({ ...d, minutes: eta(d.prep) })),
+          items: items.map((d) => ({ ...menuItem(d), minutes: eta(d.prep) })),
           cart,
           budget: p.budget,
           fee: shop.fee,

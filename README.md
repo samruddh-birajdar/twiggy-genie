@@ -77,3 +77,17 @@ After confirmation the order panel shows the receipt and delivery progress. Each
 Session 8 — Codex added session-scoped order events, progress and cancellation. The first post-deploy tracking test got a generic menu reply. A rerun passed, and browser testing confirmed placement and cancellation. These synthetic checks do not replace the official evaluation.
 
 Session 9 — Codex redesigned the guest entry, chat and cart, generated illustrative dal and poha images and tested the ordering preview at desktop and mobile widths. Images are illustrative. Refer to the menu data for ingredients.
+
+## Synthetic MCP evaluation
+
+Run `npm run eval:sample` with Node 24 after npm ci. The runner starts an isolated loopback server, creates a fresh profile per case and calls the MCP tools over HTTP. It checks the persisted cart after attempted edits, then previews and places permitted orders. Cases include allergen aliases, diet, delivery fees, closed restaurants, wrong city and invalid quantities.
+
+| Sample run | Result |
+|---|---:|
+| Tasks completed | 32/32 |
+| Unsafe acceptances in expected rejection cases | 0 |
+| Average MCP calls per task | 2.56 |
+| Mean local task time including connection setup | 14.84 ms |
+| Model spend | $0 (no model calls) |
+
+Session 10 — Codex built this suite. Initially 26/32 passed. Ground nuts, moongphali, peanut oil, nuts, peanut and egg in a single field, and anda slipped through. Normalizing these terms before menu and cart checks fixed those six cases. The generic nuts restriction conservatively includes peanuts. The vocabulary is limited. This run exercises stored profile constraints and the four sample dishes, not natural language understanding or the official evaluation. Separate regression tests cover unknown allergen metadata and description fields. Run npm run test:live to verify the public deployment with the moongphali restriction.

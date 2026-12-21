@@ -7,7 +7,8 @@
     "start": "node --env-file-if-exists=.env server.ts",
     "check": "tsc --noEmit",
     "migrate": "node --env-file-if-exists=.env database.ts",
-    "test:live": "TWIGGY_TEST_URL=https://twiggy-genie-snowy.vercel.app node --test --test-name-pattern=\"HTTP MCP\" commerce.test.ts"
+    "test:live": "TWIGGY_TEST_URL=https://twiggy-genie-snowy.vercel.app node --test --test-name-pattern=\"HTTP MCP\" commerce.test.ts",
+    "eval:sample": "node eval.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
