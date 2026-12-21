@@ -8,13 +8,17 @@ guest.onclick = () =>
   busy(async () => {
     guest.textContent = "Opening demo…";
     try {
-      show("profile", await request("auth/guest", "POST", {}));
+      const created = await request("auth/guest", "POST", {});
+      show("profile", created);
+      await openDemo();
     } finally {
       guest.textContent = "Try as guest →";
     }
   });
 let mode;
 function show(next, user) {
+  $("#menu").hidden = $("#edit").hidden = true;
+  submit.hidden = false;
   mode = next;
   form.reset();
   $("#cart-warning").hidden = mode !== "profile";
@@ -65,6 +69,10 @@ async function request(path, method, body) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
+  if (response.status === 401 && path === "demo") {
+    show("login");
+    throw Error("Please open a new guest session.");
+  }
   if (response.status === 401) {
     if (path === "profile") {
       show("login");
@@ -92,7 +100,10 @@ async function busy(fn) {
 }
 async function load() {
   const user = await request("profile", "GET");
-  if (user) show("profile", user);
+  if (user) {
+    show("profile", user);
+    if (user.email === null) await openDemo();
+  }
 }
 toggle.onclick = () =>
   busy(async () => {
@@ -125,8 +136,71 @@ form.onsubmit = (event) => {
     );
     if (user) {
       show("profile", user);
+      if (user.email === null) await openDemo();
       notice.textContent = editing ? "Preferences saved." : "Account created.";
     }
   });
 };
+
+const menuPanel = $("#menu");
+$("#edit").onclick = () => {
+  menuPanel.hidden = $("#edit").hidden = true;
+  $("#details").hidden = submit.hidden = false;
+  $("h1").textContent = "Your preferences";
+  notice.textContent = "";
+};
+async function openDemo(change = {}) {
+  const { items, cart, budget, fee } = await request("demo", "POST", change);
+  $("#details").hidden = submit.hidden = true;
+  menuPanel.hidden = $("#edit").hidden = false;
+  $("h1").textContent = "Demo Kitchen";
+  $("#identity").textContent =
+    "Guest · Pune sample menu · ₹" + fee + " delivery";
+  menuPanel.replaceChildren();
+  if (!items.length)
+    menuPanel.textContent =
+      "No matching dishes. Check your preferences. This sample menu serves Pune only.";
+  for (const d of items) {
+    const n = cart.lines.find((l) => l.id === d.id)?.quantity ?? 0;
+    const row = document.createElement("article");
+    const label = document.createElement("strong");
+    label.textContent = d.name;
+    const desc = document.createElement("small");
+    desc.textContent = "₹" + d.price + " · " + d.minutes + " min";
+    label.append(desc);
+    row.append(label);
+    function action(text, q) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.onclick = () =>
+        busy(async () => {
+          menuPanel.inert = true;
+          $("#edit").disabled = true;
+          try {
+            await openDemo({ dishId: d.id, quantity: q });
+          } finally {
+            menuPanel.inert = false;
+            $("#edit").disabled = false;
+          }
+        });
+      row.append(b);
+    }
+    if (n) {
+      action("−", n - 1);
+      row.append(String(n));
+    }
+    action(n ? "+" : "Add", n + 1);
+    menuPanel.append(row);
+  }
+  const summary = document.createElement("footer");
+  summary.textContent = cart.total
+    ? "Cart total ₹" +
+      cart.total +
+      " including delivery · ₹" +
+      (budget - cart.total) +
+      " left"
+    : "Your cart is empty · ₹" + budget + " budget";
+  menuPanel.append(summary);
+}
 busy(load);

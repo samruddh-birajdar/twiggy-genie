@@ -1,3 +1,4 @@
+import { allowed, menu, shop, eta } from "./commerce.ts";
 import { randomUUID } from "node:crypto";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -126,6 +127,48 @@ export function accounts(db?: ReturnType<typeof database>) {
   router.post("/auth/logout", async (_, res) => {
     await sql`UPDATE twiggy_users SET expires_at=now(),confirmation=NULL WHERE token_hash=${res.locals.key}`;
     res.clearCookie(cookie, options).sendStatus(204);
+  });
+  router.post("/demo", async (req, res) => {
+    const input = z
+      .union([
+        z.strictObject({
+          dishId: z.string(),
+          quantity: z.int().min(0).max(99),
+        }),
+        z.strictObject({}),
+      ])
+      .safeParse(req.body);
+    if (!input.success) return res.sendStatus(400);
+    const change = input.data;
+    try {
+      const result = await db.run(req.cookies[cookie], ({ p, c }) => {
+        const items =
+          c.local() && shop.open
+            ? menu.filter(
+                (d) => allowed(p, d) && d.price + shop.fee <= p.budget,
+              )
+            : [];
+        const cart =
+          "dishId" in change
+            ? c.edit(change.dishId, change.quantity)
+            : c.view();
+        return {
+          items: items.map((d) => ({ ...d, minutes: eta(d.prep) })),
+          cart,
+          budget: p.budget,
+          fee: shop.fee,
+        };
+      });
+      res.json(result);
+    } catch (e) {
+      if (e instanceof Error && e.message === "Expired session")
+        return res.sendStatus(401);
+      if (e instanceof Error && e.message.startsWith("Over budget"))
+        return res
+          .status(400)
+          .json({ error: "That exceeds your budget including delivery." });
+      throw e;
+    }
   });
   router.get("/profile", async (_, res) => {
     const [row] =

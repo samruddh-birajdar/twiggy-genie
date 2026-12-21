@@ -107,12 +107,44 @@
     button:hover {
       filter: brightness(0.91);
     }
+    #menu article {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 20px 0;
+      border-top: 1px solid #eae3da;
+    }
+    #menu button {
+      width: auto;
+      padding: 8px 14px;
+      margin: 0;
+      background: #ac3715;
+    }
+    #menu small {
+      display: block;
+      margin-top: 5px;
+    }
+    #menu footer {
+      background: #edf4ea;
+      border-radius: 14px;
+      padding: 18px;
+      line-height: 1.7;
+    }
+    #edit {
+      background: white;
+      color: #254531;
+      border-color: #254531;
+      margin-top: 18px;
+    }
   </style>
   <main>
     <header>✳ Twiggy Genie</header>
     <form hidden>
       <h1></h1>
       <p id="identity"></p>
+      <section id="menu" hidden></section>
+      <button type="button" id="edit" hidden>Edit preferences</button>
       <section id="quick">
         <button type="button" id="guest">Try as guest →</button>
         <p>No signup needed. Start with a private demo profile.</p>
@@ -186,5 +218,5 @@
       <button type="button" id="switch"></button>
     </form>
   </main>
-  <script type="module" src="/account.js?v=guest1"></script>
+  <script type="module" src="/account.js?v=guest2"></script>
 </html>

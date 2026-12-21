@@ -45,6 +45,18 @@ test("account lifecycle and commerce isolation", { skip: !db }, async (t) => {
   try {
     const g = session(await request("auth/guest", 201, "", {}));
     const h = session(await request("auth/guest", 201, "", {}));
+    assert.equal(
+      (
+        await (
+          await request("demo", 200, g, { dishId: "dal", quantity: 1 })
+        ).json()
+      ).cart.total,
+      180,
+    );
+    assert.equal(
+      (await (await request("demo", 200, h, {})).json()).cart.total,
+      0,
+    );
     await request("profile", 200, g, { ...prefs, budget: 350 });
     const otherGuest = await (await request("profile", 200, h)).json();
     assert.equal(otherGuest.email, null);
