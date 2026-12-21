@@ -4,6 +4,12 @@ Local MCP prototype for India AI Open. Use Node 24.12 or later on the 24.x line.
 
 Run `npm ci`, `npm run check`, `npm test`, then `npm start`. No secrets or paid services needed.
 
+## Neon PostgreSQL
+
+Copy .env.example to .env and set DATABASE_URL privately to the pooled PostgreSQL URL for a dedicated Neon project. Run `npm run migrate` once before `npm start`. The migration creates two tables if absent. Never commit .env. Without a URL the server uses volatile demo storage.
+
+For database tests, export DATABASE_URL pointing to a disposable test database, run `npm run migrate` and `npm test`. Tests create synthetic users and orders. The test runner ignores .env unless explicitly loaded. Without an exported URL the persistence test skips.
+
 ## Try a checkout
 
 Create a fresh demo account with this request.
@@ -22,10 +28,12 @@ Use the returned token in the Authorization header as Bearer followed by a space
 
 ## Scope
 
-All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Restarting clears all state. Demo tokens have no expiry. Keep this server local.
+All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Keep this server local.
 
-Pending work includes persistent accounts and addresses, Neon storage, the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
+Pending work includes signup, addresses, hosted Neon verification, the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
 
 ## AI usage log
 
 Session 1 — Codex reviewed the portal brief, drafted the TypeScript prototype, synthetic fixtures, tests and documentation, and ran local checks. Review the checkout rules before submission.
+
+Session 2 — Codex added PostgreSQL storage and verified isolation, restart persistence and concurrent checkout against local PostgreSQL 16.

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import app from "./server.ts";
+import app, { db } from "./server.ts";
 import { commerce } from "./commerce.ts";
 const p = {
   city: "Pune",
@@ -99,4 +99,7 @@ test("HTTP MCP checkout and isolation", async (t) => {
     (await a("cancel_order", { orderId })).structuredContent?.status,
     "CANCELLED",
   );
+});
+test.after(async () => {
+  await db?.close();
 });

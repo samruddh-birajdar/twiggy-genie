@@ -94,14 +94,25 @@ const stages = [
   "OUT_FOR_DELIVERY",
   "DELIVERED",
 ];
-export function commerce(p: Profile, now = Date.now) {
-  let cart = new Map<string, number>();
-  let confirmation:
-    { id: string; expires: number; snapshot: string } | undefined;
-  const orders = new Map<
-    string,
-    { created: number; cancelled: boolean; receipt: ReturnType<typeof view> }
-  >();
+type Receipt = {
+  lines: (Dish & { quantity: number })[];
+  fee: number;
+  total: number;
+  extraConfirmation: boolean;
+};
+export type State = {
+  cart: [string, number][];
+  confirmation?: { id: string; expires: number; snapshot: string };
+  orders: [string, { created: number; cancelled: boolean; receipt: Receipt }][];
+};
+export function commerce(
+  p: Profile,
+  now = Date.now,
+  state: State = { cart: [], orders: [] },
+) {
+  let cart = new Map(state.cart);
+  let confirmation = state.confirmation;
+  const orders = new Map(state.orders);
   const local = () => normalize(p.city) === normalize(shop.city);
   function view(items = cart) {
     const lines = Array.from(items, ([id, quantity]) => {
@@ -134,6 +145,11 @@ export function commerce(p: Profile, now = Date.now) {
     };
   }
   return {
+    state: (): State => ({
+      cart: [...cart],
+      confirmation,
+      orders: [...orders],
+    }),
     local,
     view,
     track,

@@ -4,14 +4,16 @@
   "type": "module",
   "scripts": {
     "test": "node --test *.test.ts",
-    "start": "node server.ts",
-    "check": "tsc --noEmit"
+    "start": "node --env-file-if-exists=.env server.ts",
+    "check": "tsc --noEmit",
+    "migrate": "node --env-file-if-exists=.env database.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
     "express": "^5.3.0",
+    "postgres": "^4.3.0",
     "typescript": "^5.9.3",
     "zod": "^4.6.7"
   },

@@ -5,17 +5,22 @@ import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/
 import { z } from "zod";
 import { profile, commerce, shop, menu, allowed, eta } from "./commerce.ts";
 
+import { database, hash, type User } from "./database.ts";
+export const db = process.env.DATABASE_URL
+  ? database(process.env.DATABASE_URL)
+  : undefined;
 const app = express();
 app.use(express.json({ limit: "8kb" }));
 function user(p: z.infer<typeof profile>) {
   return { p, c: commerce(p) };
 }
 const users = new Map<string, ReturnType<typeof user>>();
-app.post("/api/eval/token", (req, res) => {
+app.post("/api/eval/token", async (req, res) => {
   const parsed = profile.safeParse(req.body);
   if (!parsed.success) return res.sendStatus(400);
   const token = randomUUID();
-  users.set(token, user(parsed.data));
+  if (db) await db.create(parsed.data, token);
+  else users.set(hash(token), user(parsed.data));
   res.set("Cache-Control", "no-store").json({ token });
 });
 const num = z.number(),
@@ -38,21 +43,24 @@ const receipt = z.object({
   extraConfirmation: bool,
 });
 const order = z.object({ orderId: str, status: str, receipt });
-function tools({ p, c }: ReturnType<typeof user>) {
+function tools(token: string) {
   const server = new McpServer({ name: "twiggy", version: "0.1.0" });
   function tool<T extends z.ZodRawShape>(
     name: string,
     description: string,
     shape: T,
     output: z.ZodObject,
-    run: (args: z.infer<z.ZodObject<T>>) => object,
+    run: (args: z.infer<z.ZodObject<T>>, user: User) => object,
   ) {
     const input = z.strictObject(shape);
     server.registerTool<z.ZodObject, z.ZodObject>(
       name,
       { description, inputSchema: input, outputSchema: output },
-      (args) => {
-        const data = output.parse(run(input.parse(args)));
+      async (args) => {
+        const action = (u: User) => output.parse(run(input.parse(args), u));
+        const data = db
+          ? await db.run(token, action)
+          : action(users.get(hash(token))!);
         return {
           structuredContent: data,
           content: [{ type: "text" as const, text: JSON.stringify(data) }],
@@ -60,7 +68,7 @@ function tools({ p, c }: ReturnType<typeof user>) {
       },
     );
   }
-  const visible = () =>
+  const visible = ({ p, c }: User) =>
     c.local()
       ? menu.filter((d) => allowed(p, d) && d.price + shop.fee <= p.budget)
       : [];
@@ -85,8 +93,8 @@ function tools({ p, c }: ReturnType<typeof user>) {
         }),
       ),
     }),
-    (a) => {
-      const matches = visible().filter(
+    (a, u) => {
+      const matches = visible(u).filter(
         (d) =>
           (!a.veg || d.veg) &&
           d.price + shop.fee <= (a.maxPrice ?? Infinity) &&
@@ -114,31 +122,31 @@ function tools({ p, c }: ReturnType<typeof user>) {
     "List eligible items",
     { restaurantId: z.literal("demo") },
     z.object({ items: z.array(dish) }),
-    () => ({ items: visible() }),
+    (_, u) => ({ items: visible(u) }),
   );
   tool(
     "add_to_cart",
     "Set absolute quantity, zero removes",
     { dishId: str, quantity: z.int().min(0).max(99) },
     receipt,
-    (a) => c.edit(a.dishId, a.quantity),
+    (a, { c }) => c.edit(a.dishId, a.quantity),
   );
-  tool("view_cart", "Read cart", {}, receipt, () => c.view());
+  tool("view_cart", "Read cart", {}, receipt, (_, { c }) => c.view());
   tool(
     "preview_order",
     "Show this receipt and ask for approval",
     {},
     receipt.extend({ confirmationId: str, expires: num }),
-    () => c.preview(),
+    (_, { c }) => c.preview(),
   );
   tool(
     "place_order",
     "Only after explicit yes. Ask twice above INR 2000.",
     { confirmationId: str, confirmedAgain: bool.optional() },
     order,
-    (a) => c.place(a.confirmationId, !!a.confirmedAgain),
+    (a, { c }) => c.place(a.confirmationId, !!a.confirmedAgain),
   );
-  tool("track_order", "Read status", { orderId: str }, order, (a) =>
+  tool("track_order", "Read status", { orderId: str }, order, (a, { c }) =>
     c.track(a.orderId),
   );
   tool(
@@ -146,16 +154,15 @@ function tools({ p, c }: ReturnType<typeof user>) {
     "Cancel before preparation",
     { orderId: str },
     order,
-    (a) => c.track(a.orderId, true),
+    (a, { c }) => c.track(a.orderId, true),
   );
   return server;
 }
 app.post("/mcp", async (req, res) => {
-  const u = users.get(
-    req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1] ?? "",
-  );
-  if (!u) return res.sendStatus(401);
-  const server = tools(u);
+  const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token || !(db ? await db.valid(token) : users.has(hash(token))))
+    return res.sendStatus(401);
+  const server = tools(token);
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
