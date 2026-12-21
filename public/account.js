@@ -7,6 +7,7 @@ let mode;
 function show(next, user) {
   mode = next;
   form.reset();
+  $("#cart-warning").hidden = mode !== "profile";
   const signed = mode === "profile",
     login = mode === "login";
   for (const [section, hidden] of [
@@ -82,7 +83,10 @@ async function load() {
 toggle.onclick = () =>
   busy(async () => {
     if (mode === "profile") await request("auth/logout", "POST", {});
+    const email = form.elements.email.value;
     show(mode === "login" ? "signup" : "login");
+    form.elements.email.value = email;
+    if (mode === "login") form.elements.password.focus();
   });
 form.onsubmit = (event) => {
   event.preventDefault();

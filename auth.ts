@@ -68,10 +68,19 @@ export function accounts(db?: ReturnType<typeof database>) {
         await tx`INSERT INTO twiggy_accounts VALUES (${id},${email},${encoded},${address})`;
       });
     } catch (e) {
-      if (e instanceof Error && "code" in e && e.code === "23505")
+      if (
+        e instanceof Error &&
+        "code" in e &&
+        e.code === "23505" &&
+        "constraint_name" in e &&
+        e.constraint_name === "twiggy_accounts_email_key"
+      )
         return res
           .status(409)
-          .json({ error: "Unable to register this email. Try signing in." });
+          .json({
+            error:
+              "This email is already registered. Sign in or use a different email.",
+          });
       throw e;
     }
     res
