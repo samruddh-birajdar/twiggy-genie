@@ -15,10 +15,19 @@ guest.onclick = () =>
       guest.textContent = "Try as guest →";
     }
   });
-let mode;
+let mode,
+  confirmationId,
+  history = [];
+const thread = $("#thread"),
+  promptBox = $("#prompt");
+
 function show(next, user) {
   $("#menu").hidden = $("#edit").hidden = true;
   submit.hidden = false;
+  $("#chat").hidden = true;
+  confirmationId = undefined;
+  history = [];
+  thread.replaceChildren();
   mode = next;
   form.reset();
   $("#cart-warning").hidden = mode !== "profile";
@@ -87,7 +96,11 @@ async function request(path, method, body) {
   if (response.status !== 204) return response.json();
 }
 async function busy(fn) {
-  guest.disabled = submit.disabled = toggle.disabled = true;
+  $("#send").disabled =
+    guest.disabled =
+    submit.disabled =
+    toggle.disabled =
+      true;
   notice.textContent = "";
   try {
     await fn();
@@ -95,14 +108,18 @@ async function busy(fn) {
     if (form.hidden) show("login");
     notice.textContent = error.message;
   } finally {
-    guest.disabled = submit.disabled = toggle.disabled = false;
+    $("#send").disabled =
+      guest.disabled =
+      submit.disabled =
+      toggle.disabled =
+        false;
   }
 }
 async function load() {
   const user = await request("profile", "GET");
   if (user) {
     show("profile", user);
-    if (user.email === null) await openDemo();
+    await openDemo();
   }
 }
 toggle.onclick = () =>
@@ -136,7 +153,7 @@ form.onsubmit = (event) => {
     );
     if (user) {
       show("profile", user);
-      if (user.email === null) await openDemo();
+      await openDemo();
       notice.textContent = editing ? "Preferences saved." : "Account created.";
     }
   });
@@ -144,18 +161,18 @@ form.onsubmit = (event) => {
 
 const menuPanel = $("#menu");
 $("#edit").onclick = () => {
-  menuPanel.hidden = $("#edit").hidden = true;
+  $("#chat").hidden = menuPanel.hidden = $("#edit").hidden = true;
   $("#details").hidden = submit.hidden = false;
   $("h1").textContent = "Your preferences";
   notice.textContent = "";
 };
 async function openDemo(change = {}) {
+  if (change.dishId) confirmationId = undefined;
   const { items, cart, budget, fee } = await request("demo", "POST", change);
   $("#details").hidden = submit.hidden = true;
-  menuPanel.hidden = $("#edit").hidden = false;
+  $("#chat").hidden = menuPanel.hidden = $("#edit").hidden = false;
   $("h1").textContent = "Demo Kitchen";
-  $("#identity").textContent =
-    "Guest · Pune sample menu · ₹" + fee + " delivery";
+  $("#identity").textContent = "Pune sample menu · ₹" + fee + " delivery";
   menuPanel.replaceChildren();
   if (!items.length)
     menuPanel.textContent =
@@ -203,4 +220,80 @@ async function openDemo(change = {}) {
     : "Your cart is empty · ₹" + budget + " budget";
   menuPanel.append(summary);
 }
+function bubble(tag, text) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  thread.append(el);
+  thread.scrollTop = thread.scrollHeight;
+  return el;
+}
+promptBox.onkeydown = (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    $("#send").click();
+  }
+};
+$("#send").onclick = () =>
+  busy(async () => {
+    const message = promptBox.value.trim();
+    if (!message) return;
+    const payload = { message, history, confirmationId };
+    confirmationId = undefined;
+    promptBox.value = "";
+    bubble("p", message).className = "question";
+    const trace = bubble("small", "Connecting…");
+    const response = bubble("p", "");
+    const calls = [];
+    menuPanel.inert = true;
+    $("#edit").disabled = true;
+    try {
+      const r = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(45000),
+      });
+      if (r.status === 401) {
+        show("login");
+        throw Error("Please sign in again.");
+      }
+      if (!r.ok)
+        throw Error(
+          r.status === 429
+            ? "Please wait a minute before sending more messages."
+            : "Chat unavailable. Try again shortly.",
+        );
+      const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const lines = (buffer + value).split("\n");
+        buffer = lines.pop();
+        for (const line of lines) {
+          const event = JSON.parse(line);
+          if (event.tool) calls.push(event.tool);
+          trace.textContent = calls.join(" → ");
+          if (event.text) response.textContent += event.text;
+          if (event.confirmationId) confirmationId = event.confirmationId;
+          thread.scrollTop = thread.scrollHeight;
+        }
+      }
+      if (!response.textContent || buffer)
+        throw Error("Incomplete reply. Check the cart.");
+      history = [
+        ...history,
+        { role: "user", content: message },
+        { role: "assistant", content: response.textContent.slice(0, 600) },
+      ].slice(-6);
+    } catch (e) {
+      trace.textContent = "";
+      response.textContent = e.message;
+      if (mode === "login") throw e;
+    } finally {
+      menuPanel.inert = false;
+      $("#edit").disabled = false;
+      if (mode === "profile") await openDemo();
+    }
+  });
 busy(load);

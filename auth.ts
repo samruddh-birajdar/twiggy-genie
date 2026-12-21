@@ -15,7 +15,7 @@ const credentials = z.strictObject({
 const details = profile.extend({ address: z.string().trim().min(3).max(300) });
 const signup = credentials.extend(details.shape);
 const secure = process.env.NODE_ENV === "production";
-const cookie = secure ? "__Host-twiggy" : "twiggy";
+export const cookie = secure ? "__Host-twiggy" : "twiggy";
 const options = {
   httpOnly: true,
   secure,

@@ -102,7 +102,12 @@ type Receipt = {
 };
 export type State = {
   cart: [string, number][];
-  confirmation?: { id: string; expires: number; snapshot: string };
+  confirmation?: {
+    id: string;
+    expires: number;
+    snapshot: string;
+    askedAgain?: boolean;
+  };
   orders: [string, { created: number; cancelled: boolean; receipt: Receipt }][];
 };
 export function commerce(
@@ -150,6 +155,18 @@ export function commerce(
       confirmation,
       orders: [...orders],
     }),
+    chatApproval(id: string) {
+      if (
+        !confirmation ||
+        confirmation.id !== id ||
+        confirmation.expires <= now()
+      )
+        throw Error("tool");
+      if (!checkout().extraConfirmation) return { ready: true, again: false };
+      if (confirmation.askedAgain) return { ready: true, again: true };
+      confirmation = { ...confirmation, askedAgain: true };
+      return { ready: false, again: false };
+    },
     local,
     view,
     track,

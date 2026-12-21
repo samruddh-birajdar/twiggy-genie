@@ -137,12 +137,66 @@
       border-color: #254531;
       margin-top: 18px;
     }
+    #chat {
+      background: #f6f7ef;
+      border-radius: 16px;
+      padding: 16px;
+      margin: 18px 0;
+    }
+    #thread {
+      max-height: 280px;
+      overflow: auto;
+    }
+    #thread p {
+      padding: 10px;
+      background: white;
+      border-radius: 12px;
+      white-space: pre-wrap;
+      margin: 8px 0;
+    }
+    #thread .question {
+      background: #254531;
+      color: white;
+      margin-left: 12%;
+    }
+    #chat div:last-child {
+      display: flex;
+      gap: 6px;
+    }
+    #chat button {
+      width: auto;
+    }
+    #chat input {
+      min-width: 0;
+    }
+    #thread small {
+      display: block;
+      overflow-wrap: anywhere;
+    }
   </style>
   <main>
     <header>✳ Twiggy Genie</header>
     <form hidden>
       <h1></h1>
       <p id="identity"></p>
+      <section id="chat" hidden>
+        <strong>✳ Ask Genie</strong>
+        <p>Try “Add one dal” or “What can I get under ₹200?”</p>
+        <small
+          >Simulated orders only. Messages go to Groq. Leave out personal
+          details.</small
+        >
+        <div id="thread" aria-live="polite"></div>
+        <div>
+          <input
+            aria-label="Message Genie"
+            autocomplete="off"
+            maxlength="500"
+            placeholder="Ask about the menu…"
+            id="prompt"
+          /><button type="button" id="send">Send</button>
+        </div>
+      </section>
       <section id="menu" hidden></section>
       <button type="button" id="edit" hidden>Edit preferences</button>
       <section id="quick">
@@ -218,5 +272,5 @@
       <button type="button" id="switch"></button>
     </form>
   </main>
-  <script type="module" src="/account.js?v=guest2"></script>
+  <script type="module" src="/account.js?v=genie1"></script>
 </html>

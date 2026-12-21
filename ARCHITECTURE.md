@@ -20,3 +20,7 @@ With DATABASE_URL configured, twiggy_users stores a profile, hashed bearer token
 ## Accounts
 
 twiggy_accounts references twiggy_users one-to-one. Only registered users have a normalized unique email, Argon2id password hash and delivery address. Evaluation profiles have no login. Signup inserts both rows atomically. Login rotates the single 24-hour session and clears any pending preview. The browser gets a session-only HttpOnly SameSite Strict cookie, Secure in production. The server stores a digest of the random token. Logout expires it. Profile updates use the session identity, invalidate previews and clear the cart if commerce preferences change. Address-only edits preserve items. Throttling is per process.
+
+## Genie
+
+The browser sends a session cookie to Express. Genie connects an MCP SDK client to the same server factory as /mcp using an in-process transport. This avoids another public HTTP round trip. The server reads the cart and eligible menu through tools. Groq (openai/gpt-oss-120b) streams a reply or requests one cart edit or preview. The server validates edits and renders the receipt from preview_order. Only explicit user confirmation with a valid preview ID can invoke place_order. Above ₹2,000, Genie stores the first approval on that preview and asks again. Cart edits invalidate the preview. Recent chat history is held in the browser and never authorizes checkout.

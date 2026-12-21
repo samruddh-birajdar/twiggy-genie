@@ -116,3 +116,13 @@ test("HTTP MCP checkout and isolation", async (t) => {
 test.after(async () => {
   await db?.close();
 });
+test("Genie asks twice above ₹2000 and invalidates approval on edits", () => {
+  const c = commerce({ ...p, budget: 5000 });
+  c.edit("dal", 14);
+  const id = c.preview().confirmationId;
+  assert.equal(c.chatApproval(id).ready, false);
+  assert.equal(c.chatApproval(id).again, true);
+  c.edit("dal", 15);
+  assert.throws(() => c.chatApproval(id));
+  assert.equal(c.chatApproval(c.preview().confirmationId).ready, false);
+});

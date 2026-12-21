@@ -1,4 +1,6 @@
-import { accounts } from "./auth.ts";
+import { chat } from "./genie.ts";
+import { rateLimit } from "express-rate-limit";
+import { accounts, cookie } from "./auth.ts";
 import { fileURLToPath } from "node:url";
 import express from "express";
 import { randomUUID } from "node:crypto";
@@ -27,6 +29,16 @@ app.post("/api/eval/token", async (req, res) => {
   res.set("Cache-Control", "no-store").json({ token });
 });
 app.use("/api", accounts(db));
+app.post(
+  "/api/chat",
+  rateLimit({ windowMs: 60000, limit: 10, legacyHeaders: false }),
+  async (req, res, next) => {
+    if (!db || !(await db.valid(req.cookies[cookie])))
+      return res.sendStatus(401);
+    next();
+  },
+  chat(tools, cookie, db),
+);
 app.use(express.static(fileURLToPath(new URL("./public", import.meta.url))));
 const num = z.number(),
   str = z.string(),

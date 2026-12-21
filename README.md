@@ -30,7 +30,7 @@ Use the returned token in the Authorization header as Bearer followed by a space
 
 All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Keep this server local.
 
-Pending work includes the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
+Pending work includes the full commerce API, official catalogue import, expanded Genie conversations, independent client verification and the 25+ intent evaluation.
 
 ## AI usage log
 
@@ -61,3 +61,11 @@ Session 5 — Codex added guest access and tested session isolation and revocati
 On Linux or macOS, run `npm run test:live` after installing dependencies. This calls the public Vercel deployment with the official MCP TypeScript SDK client. Each run creates two synthetic evaluation users and places and cancels one simulated order. The test expects the Pune demo fixtures.
 
 Session 6 — Codex extended the HTTP test and verified all eight tools against production. One integration scenario passed, including denied anonymous access, dietary and budget restrictions, checkout confirmation, replay rejection and isolation. This is separate from the organizer's intent evaluation.
+
+## Genie chat
+
+Set GROQ_API_KEY in the ignored .env alongside DATABASE_URL. Start with npm start. Try as guest, send “Add one dal”, then “make it two”. Review the total and answer yes or no. All orders are simulated. The sample catalogue is Pune only. Only one AI cart edit per turn is supported.
+
+POST /api/chat accepts the current message and up to six recent messages. The response streams newline-delimited JSON with tool names, answer fragments and preview IDs. Messages and eligible dish/cart data go to Groq. Keep personal data out of chat. Rate limits are per instance.
+
+Session 7 — Codex integrated Groq and the MCP SDK, added checkout approval checks and ran seven local tests with Neon and synthetic orders. Run the opt-in model test with `TEST_GENIE=local node --env-file=.env --test genie.test.ts` against a test database. This consumes API quota.
