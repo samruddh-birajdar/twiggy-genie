@@ -12,6 +12,7 @@ export const db = process.env.DATABASE_URL
   ? database(process.env.DATABASE_URL)
   : undefined;
 const app = express();
+if (process.env.VERCEL) app.set("trust proxy", 1);
 app.use(express.json({ limit: "8kb" }));
 function user(p: z.infer<typeof profile>) {
   return { p, c: commerce(p) };
@@ -181,4 +182,4 @@ app.use(((err, req, res, next) => {
   res.status(err.status === 400 ? 400 : 500).json({ error: "Request failed" });
 }) as express.ErrorRequestHandler);
 export default app;
-if (import.meta.main) app.listen(3000, "127.0.0.1");
+if (!process.env.VERCEL && import.meta.main) app.listen(3000, "127.0.0.1");

@@ -1,0 +1,5 @@
+.env*
+*.test.ts
+*.log
+.git
+node_modules
