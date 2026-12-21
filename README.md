@@ -1,0 +1,31 @@
+# Twiggy Genie
+
+Local MCP prototype for India AI Open. Use Node 24.12 or later on the 24.x line.
+
+Run `npm ci`, `npm run check`, `npm test`, then `npm start`. No secrets or paid services needed.
+
+## Try a checkout
+
+Create a fresh demo account with this request.
+
+```sh
+curl -s http://127.0.0.1:3000/api/eval/token -H 'Content-Type: application/json' \
+  -d '{"city":"Pune","diet":"veg","budget":300,"allergens":["peanuts"]}'
+```
+
+Use the returned token in the Authorization header as Bearer followed by a space and the token. Connect a Streamable HTTP MCP client to http://127.0.0.1:3000/mcp.
+
+1. Call search_restaurants and get_menu with restaurantId demo for the menu.
+2. Try add_to_cart with dishId poha and quantity 1. The peanut rule blocks it.
+3. Add dal instead. view_cart shows ₹150 plus ₹30 delivery. Setting quantity to 2 exceeds the budget and leaves the original cart intact.
+4. Show the preview_order receipt to the user. After approval, pass its confirmationId to place_order. Use the returned orderId with track_order or cancel_order.
+
+## Scope
+
+All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Restarting clears all state. Demo tokens have no expiry. Keep this server local.
+
+Pending work includes persistent accounts and addresses, Neon storage, the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
+
+## AI usage log
+
+Session 1 — Codex reviewed the portal brief, drafted the TypeScript prototype, synthetic fixtures, tests and documentation, and ran local checks. Review the checkout rules before submission.

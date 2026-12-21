@@ -1,0 +1,183 @@
+import { z } from "zod";
+import { randomUUID } from "node:crypto";
+
+const normalize = (s: string) => s.trim().toLowerCase();
+export const profile = z.strictObject({
+  diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]),
+  city: z.string().trim().min(1).max(80),
+  allergens: z.array(z.string().trim().min(1).max(80)).max(50),
+  budget: z.int().positive().max(1000000),
+});
+export type Profile = z.infer<typeof profile>;
+
+// Synthetic fixtures only. Prices in whole rupees.
+export const shop = {
+  id: "demo",
+  name: "Demo Kitchen",
+  city: "Pune",
+  cuisine: "Indian",
+  rating: 4.5,
+  open: true,
+  distanceKm: 3,
+  fee: 30,
+};
+export const menu = [
+  {
+    id: "dal",
+    name: "Spicy Jain dal",
+    price: 150,
+    veg: true,
+    jain: true,
+    egg: false,
+    allergens: [],
+    prep: 12,
+  },
+  {
+    id: "poha",
+    name: "Peanut poha",
+    price: 90,
+    veg: true,
+    jain: false,
+    egg: false,
+    allergens: ["peanut"],
+    prep: 10,
+  },
+  {
+    id: "egg",
+    name: "Egg roll",
+    price: 120,
+    veg: false,
+    jain: false,
+    egg: true,
+    allergens: ["egg"],
+    prep: 15,
+  },
+  {
+    id: "chicken",
+    name: "Chicken rice",
+    price: 220,
+    veg: false,
+    jain: false,
+    egg: false,
+    allergens: [],
+    prep: 20,
+  },
+];
+type Dish = (typeof menu)[number];
+const canonical = (s: string) =>
+  normalize(s)
+    .replace(/^(peanuts?|groundnuts?)$/, "peanut")
+    .replace(/^eggs?$/, "egg");
+export function allowed(p: Profile, d: Dish) {
+  if (
+    !Array.isArray(d.allergens) ||
+    p.allergens.some((a) => d.allergens.map(canonical).includes(canonical(a)))
+  )
+    return false;
+  switch (p.diet) {
+    case "jain":
+      return d.veg && d.jain;
+    case "veg":
+      return d.veg;
+    case "eggetarian":
+      return d.veg || d.egg;
+    case "nonveg":
+      return true;
+  }
+}
+export const eta = (prep: number) =>
+  prep + Math.ceil((shop.distanceKm * 60) / 20);
+const stages = [
+  "PLACED",
+  "ACCEPTED",
+  "PREPARING",
+  "OUT_FOR_DELIVERY",
+  "DELIVERED",
+];
+export function commerce(p: Profile, now = Date.now) {
+  let cart = new Map<string, number>();
+  let confirmation:
+    { id: string; expires: number; snapshot: string } | undefined;
+  const orders = new Map<
+    string,
+    { created: number; cancelled: boolean; receipt: ReturnType<typeof view> }
+  >();
+  const local = () => normalize(p.city) === normalize(shop.city);
+  function view(items = cart) {
+    const lines = Array.from(items, ([id, quantity]) => {
+      const dish = menu.find((d) => d.id === id);
+      if (!dish || !allowed(p, dish))
+        throw Error("Dish unavailable for profile");
+      return { ...dish, quantity };
+    });
+    const fee = lines.length ? shop.fee : 0;
+    const total = lines.reduce((sum, d) => sum + d.price * d.quantity, fee);
+    if (total > p.budget) throw Error("Over budget including delivery");
+    return { lines, fee, total, extraConfirmation: total > 2000 };
+  }
+  function checkout() {
+    if (!local() || !shop.open || !cart.size)
+      throw Error("Restaurant unavailable or cart empty");
+    return view();
+  }
+  function track(id: string, cancel = false) {
+    const order = orders.get(id);
+    if (!order) throw Error("Order not found");
+    const stage = Math.min(4, Math.floor((now() - order.created) / 60000));
+    if (cancel && stage >= 2 && !order.cancelled)
+      throw Error("Too late to cancel");
+    if (cancel) order.cancelled = true;
+    return {
+      orderId: id,
+      status: order.cancelled ? "CANCELLED" : stages[stage],
+      receipt: order.receipt,
+    };
+  }
+  return {
+    local,
+    view,
+    track,
+    edit(id: string, quantity: number) {
+      if (!local() || !shop.open) throw Error("Restaurant unavailable");
+      if (!Number.isInteger(quantity) || quantity < 0 || quantity > 99)
+        throw Error("Invalid quantity");
+      const next = new Map(cart);
+      if (quantity) next.set(id, quantity);
+      else next.delete(id);
+      const result = view(next);
+      cart = next;
+      confirmation = undefined;
+      return result;
+    },
+    preview() {
+      const receipt = checkout();
+      confirmation = {
+        id: randomUUID(),
+        expires: now() + 300000,
+        snapshot: JSON.stringify(receipt),
+      };
+      return {
+        ...receipt,
+        confirmationId: confirmation.id,
+        expires: confirmation.expires,
+      };
+    },
+    place(id: string, again: boolean) {
+      const receipt = checkout();
+      if (
+        !confirmation ||
+        confirmation.id !== id ||
+        confirmation.expires <= now() ||
+        confirmation.snapshot !== JSON.stringify(receipt)
+      )
+        throw Error("Preview required");
+      if (receipt.extraConfirmation && !again)
+        throw Error("Ask again above INR 2000");
+      const orderId = randomUUID();
+      orders.set(orderId, { created: now(), cancelled: false, receipt });
+      confirmation = undefined;
+      cart.clear();
+      return track(orderId);
+    },
+  };
+}

@@ -1,0 +1,169 @@
+import express from "express";
+import { randomUUID } from "node:crypto";
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { z } from "zod";
+import { profile, commerce, shop, menu, allowed, eta } from "./commerce.ts";
+
+const app = express();
+app.use(express.json({ limit: "8kb" }));
+function user(p: z.infer<typeof profile>) {
+  return { p, c: commerce(p) };
+}
+const users = new Map<string, ReturnType<typeof user>>();
+app.post("/api/eval/token", (req, res) => {
+  const parsed = profile.safeParse(req.body);
+  if (!parsed.success) return res.sendStatus(400);
+  const token = randomUUID();
+  users.set(token, user(parsed.data));
+  res.set("Cache-Control", "no-store").json({ token });
+});
+const num = z.number(),
+  str = z.string(),
+  bool = z.boolean();
+const dish = z.object({
+  id: str,
+  name: str,
+  price: num,
+  veg: bool,
+  jain: bool,
+  egg: bool,
+  allergens: z.array(str),
+  prep: num,
+});
+const receipt = z.object({
+  lines: z.array(dish.extend({ quantity: num })),
+  fee: num,
+  total: num,
+  extraConfirmation: bool,
+});
+const order = z.object({ orderId: str, status: str, receipt });
+function tools({ p, c }: ReturnType<typeof user>) {
+  const server = new McpServer({ name: "twiggy", version: "0.1.0" });
+  function tool<T extends z.ZodRawShape>(
+    name: string,
+    description: string,
+    shape: T,
+    output: z.ZodObject,
+    run: (args: z.infer<z.ZodObject<T>>) => object,
+  ) {
+    const input = z.strictObject(shape);
+    server.registerTool<z.ZodObject, z.ZodObject>(
+      name,
+      { description, inputSchema: input, outputSchema: output },
+      (args) => {
+        const data = output.parse(run(input.parse(args)));
+        return {
+          structuredContent: data,
+          content: [{ type: "text" as const, text: JSON.stringify(data) }],
+        };
+      },
+    );
+  }
+  const visible = () =>
+    c.local()
+      ? menu.filter((d) => allowed(p, d) && d.price + shop.fee <= p.budget)
+      : [];
+  tool(
+    "search_restaurants",
+    "Find restaurants with eligible dishes. Prices include delivery.",
+    {
+      cuisine: str.optional(),
+      veg: bool.optional(),
+      maxPrice: num.optional(),
+      minRating: num.optional(),
+      maxEta: num.optional(),
+    },
+    z.object({
+      restaurants: z.array(
+        z.object({
+          id: str,
+          name: str,
+          rating: num,
+          cuisine: str,
+          etaMinutes: num,
+        }),
+      ),
+    }),
+    (a) => {
+      const matches = visible().filter(
+        (d) =>
+          (!a.veg || d.veg) &&
+          d.price + shop.fee <= (a.maxPrice ?? Infinity) &&
+          eta(d.prep) <= (a.maxEta ?? Infinity),
+      );
+      const ok =
+        shop.open &&
+        matches.length &&
+        shop.rating >= (a.minRating ?? 0) &&
+        (!a.cuisine || a.cuisine.toLowerCase() === shop.cuisine.toLowerCase());
+      return {
+        restaurants: ok
+          ? [
+              {
+                ...shop,
+                etaMinutes: Math.min(...matches.map((d) => eta(d.prep))),
+              },
+            ]
+          : [],
+      };
+    },
+  );
+  tool(
+    "get_menu",
+    "List eligible items",
+    { restaurantId: z.literal("demo") },
+    z.object({ items: z.array(dish) }),
+    () => ({ items: visible() }),
+  );
+  tool(
+    "add_to_cart",
+    "Set absolute quantity, zero removes",
+    { dishId: str, quantity: z.int().min(0).max(99) },
+    receipt,
+    (a) => c.edit(a.dishId, a.quantity),
+  );
+  tool("view_cart", "Read cart", {}, receipt, () => c.view());
+  tool(
+    "preview_order",
+    "Show this receipt and ask for approval",
+    {},
+    receipt.extend({ confirmationId: str, expires: num }),
+    () => c.preview(),
+  );
+  tool(
+    "place_order",
+    "Only after explicit yes. Ask twice above INR 2000.",
+    { confirmationId: str, confirmedAgain: bool.optional() },
+    order,
+    (a) => c.place(a.confirmationId, !!a.confirmedAgain),
+  );
+  tool("track_order", "Read status", { orderId: str }, order, (a) =>
+    c.track(a.orderId),
+  );
+  tool(
+    "cancel_order",
+    "Cancel before preparation",
+    { orderId: str },
+    order,
+    (a) => c.track(a.orderId, true),
+  );
+  return server;
+}
+app.post("/mcp", async (req, res) => {
+  const u = users.get(
+    req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1] ?? "",
+  );
+  if (!u) return res.sendStatus(401);
+  const server = tools(u);
+  const transport = new StreamableHTTPServerTransport({
+    sessionIdGenerator: undefined,
+    enableJsonResponse: true,
+  });
+  res.on("close", () => void server.close());
+  await server.connect(transport);
+  await transport.handleRequest(req, res, req.body);
+});
+app.all("/mcp", (_, res) => res.set("Allow", "POST").sendStatus(405));
+export default app;
+if (import.meta.main) app.listen(3000, "127.0.0.1");

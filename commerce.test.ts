@@ -1,0 +1,102 @@
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import test from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import app from "./server.ts";
+import { commerce } from "./commerce.ts";
+const p = {
+  city: "Pune",
+  diet: "veg" as const,
+  allergens: ["peanuts"],
+  budget: 300,
+};
+test("blocked dishes and delivery fee leave cart unchanged", () => {
+  const c = commerce(p);
+  for (const id of ["poha", "egg", "chicken", "unknown"])
+    assert.throws(() => c.edit(id, 1));
+  assert.throws(() => c.edit("dal", 2));
+  assert.equal(c.view().total, 0);
+});
+test("edits, expiry, extra approval and lifecycle", () => {
+  let time = 0;
+  const c = commerce({ ...p, budget: 3000 }, () => time);
+  c.edit("dal", 1);
+  const old = c.preview();
+  c.edit("dal", 14);
+  assert.throws(() => c.place(old.confirmationId, true));
+  const expired = c.preview();
+  time += 300000;
+  assert.throws(() => c.place(expired.confirmationId, true));
+  const id = c.preview().confirmationId;
+  assert.throws(() => c.place(id, false));
+  const order = c.place(id, true);
+  for (const status of [
+    "ACCEPTED",
+    "PREPARING",
+    "OUT_FOR_DELIVERY",
+    "DELIVERED",
+  ]) {
+    time += 60000;
+    assert.equal(c.track(order.orderId).status, status);
+  }
+  assert.throws(() => c.track(order.orderId, true));
+});
+test("HTTP MCP checkout and isolation", async (t) => {
+  const http = app.listen(0, "127.0.0.1");
+  t.after(() => {
+    http.close();
+  });
+  await once(http, "listening");
+  const addr = http.address();
+  assert.ok(addr && typeof addr === "object");
+  const base = "http://127.0.0.1:" + addr.port;
+  assert.equal((await fetch(base + "/mcp", { method: "POST" })).status, 401);
+  async function connect() {
+    const { token } = await (
+      await fetch(base + "/api/eval/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(p),
+      })
+    ).json();
+    const client = new Client({ name: "test", version: "1" });
+    t.after(() => client.close());
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(base + "/mcp"), {
+        requestInit: { headers: { Authorization: "Bearer " + token } },
+      }),
+    );
+    assert.equal((await client.listTools()).tools.length, 8);
+    return (name: string, args: Record<string, unknown> = {}) =>
+      client
+        .callTool({ name, arguments: args })
+        .then((result) => CallToolResultSchema.parse(result));
+  }
+  const a = await connect(),
+    b = await connect();
+  assert.ok((await a("search_restaurants")).structuredContent);
+  assert.ok((await a("get_menu", { restaurantId: "demo" })).structuredContent);
+  assert.equal(
+    (await a("add_to_cart", { dishId: "dal", quantity: 1 })).structuredContent
+      ?.total,
+    180,
+  );
+  assert.equal((await b("view_cart")).structuredContent?.total, 0);
+  const confirmationId = (await a("preview_order")).structuredContent
+    ?.confirmationId;
+  assert.equal(
+    (await a("place_order", { confirmationId: "bad" })).isError,
+    true,
+  );
+  const orderId = (await a("place_order", { confirmationId })).structuredContent
+    ?.orderId;
+  assert.ok(orderId);
+  assert.equal((await a("place_order", { confirmationId })).isError, true);
+  assert.equal((await b("track_order", { orderId })).isError, true);
+  assert.equal(
+    (await a("cancel_order", { orderId })).structuredContent?.status,
+    "CANCELLED",
+  );
+});
