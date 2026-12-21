@@ -2,7 +2,7 @@
 
 Local MCP prototype for India AI Open. Use Node 24.12 or later on the 24.x line.
 
-Run `npm ci`, `npm run check`, `npm test`, then `npm start`. No secrets or paid services needed.
+Run `npm ci`, `npm run check`, `npm test`, then `npm start`. The memory demo needs no credentials. Accounts require PostgreSQL.
 
 ## Neon PostgreSQL
 
@@ -30,7 +30,7 @@ Use the returned token in the Authorization header as Bearer followed by a space
 
 All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Keep this server local.
 
-Pending work includes signup, addresses, the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
+Pending work includes the full commerce API, official catalogue import, Genie chat, independent client verification, deployment and the 25+ intent evaluation.
 
 ## AI usage log
 
@@ -39,3 +39,13 @@ Session 1 — Codex reviewed the portal brief, drafted the TypeScript prototype,
 Session 2 — Codex added PostgreSQL storage and verified isolation, restart persistence and concurrent checkout against local PostgreSQL 16.
 
 Session 3 — Codex applied schema.sql on Neon PostgreSQL 16 and ran `node --env-file=.env --test *.test.ts` against the pooled endpoint. All four tests passed, including cross-user isolation and concurrent checkout. These are synthetic integration tests, separate from official intent evaluations.
+
+## Accounts
+
+After migrating, use npm start and open http://127.0.0.1:3000. Choose Create an account. Try a fictitious delivery address in Pune for the demo. Email ownership verification and password recovery are pending.
+
+POST /api/auth/signup accepts email, password (12–128 characters), address, city, diet, allergens and budget. POST /api/auth/login accepts email and password. GET /api/profile returns the current profile. PUT /api/profile replaces all five delivery fields. POST /api/auth/logout accepts an empty JSON object. Use same-origin JSON requests with cookies. External MCP clients still use the evaluation bearer flow.
+
+For deployment use HTTPS and NODE_ENV=production. Configure proxy handling for the actual host before relying on IP throttling across instances. Run database tests only against a dedicated test database.
+
+Session 4 — Codex implemented and tested the account API and browser forms. Five tests passed against Neon. Browser signup, budget editing, sign-out and sign-in were verified with a temporary account.

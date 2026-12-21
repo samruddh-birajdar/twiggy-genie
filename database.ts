@@ -18,6 +18,7 @@ export function database(url: string) {
       : { ssl: "verify-full" as const }),
   });
   return {
+    sql,
     close: () => sql.end(),
     async migrate() {
       const ddl = await readFile(

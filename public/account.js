@@ -1,0 +1,114 @@
+const $ = (selector) => document.querySelector(selector);
+const form = $("form"),
+  notice = $("#status"),
+  toggle = $("#switch"),
+  submit = $("[type=submit]");
+let mode;
+function show(next, user) {
+  mode = next;
+  form.reset();
+  const signed = mode === "profile",
+    login = mode === "login";
+  for (const [section, hidden] of [
+    [$("#credentials"), signed],
+    [$("#details"), login],
+  ]) {
+    section.hidden = hidden;
+    for (const field of section.querySelectorAll("input,select"))
+      field.disabled = hidden;
+  }
+  form.elements.password.autocomplete = login
+    ? "current-password"
+    : "new-password";
+  $("h1").textContent = signed
+    ? "Your preferences"
+    : login
+      ? "Welcome back"
+      : "Create an account";
+  $("#identity").textContent = user?.email ?? "";
+  submit.textContent = signed
+    ? "Save preferences"
+    : login
+      ? "Sign in"
+      : "Create account";
+  toggle.textContent = signed
+    ? "Sign out"
+    : login
+      ? "Create an account"
+      : "Already registered? Sign in";
+  notice.textContent = "";
+  if (signed)
+    for (const key of ["address", "city", "budget", "diet", "allergens"]) {
+      form.elements[key].value =
+        key === "allergens" ? user[key].join(", ") : user[key];
+    }
+  form.hidden = false;
+}
+async function request(path, method, body) {
+  const response = await fetch("/api/" + path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (response.status === 401) {
+    if (path === "profile") {
+      show("login");
+      return;
+    }
+    throw Error("Check your email and password.");
+  }
+  if (!response.ok)
+    throw Error(
+      (await response.json().catch(() => null))?.error ?? "Please try again.",
+    );
+  if (response.status !== 204) return response.json();
+}
+async function busy(fn) {
+  submit.disabled = toggle.disabled = true;
+  notice.textContent = "";
+  try {
+    await fn();
+  } catch (error) {
+    if (form.hidden) show("login");
+    notice.textContent = error.message;
+  } finally {
+    submit.disabled = toggle.disabled = false;
+  }
+}
+async function load() {
+  const user = await request("profile", "GET");
+  if (user) show("profile", user);
+}
+toggle.onclick = () =>
+  busy(async () => {
+    if (mode === "profile") await request("auth/logout", "POST", {});
+    show(mode === "login" ? "signup" : "login");
+  });
+form.onsubmit = (event) => {
+  event.preventDefault();
+  busy(async () => {
+    const values = Object.fromEntries(new FormData(form));
+    if (mode !== "login") {
+      values.budget = Number(values.budget);
+      values.allergens = values.allergens
+        .split(",")
+        .map((a) => a.trim())
+        .filter(Boolean);
+    }
+    if (mode === "login") {
+      await request("auth/login", "POST", values);
+      return load();
+    }
+    const editing = mode === "profile";
+    const user = await request(
+      editing ? "profile" : "auth/signup",
+      editing ? "PUT" : "POST",
+      values,
+    );
+    if (user) {
+      show("profile", user);
+      notice.textContent = editing ? "Preferences saved." : "Account created.";
+    }
+  });
+};
+busy(load);

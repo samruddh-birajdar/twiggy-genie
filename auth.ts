@@ -1,0 +1,131 @@
+import { randomUUID } from "node:crypto";
+import express from "express";
+import cookieParser from "cookie-parser";
+import { rateLimit } from "express-rate-limit";
+import { hash as passwordHash, verify } from "@node-rs/argon2";
+import { z } from "zod";
+import { database, hash } from "./database.ts";
+import { profile } from "./commerce.ts";
+
+const credentials = z.strictObject({
+  email: z.string().trim().toLowerCase().pipe(z.email().max(254)),
+  password: z.string().min(12).max(128),
+});
+const details = profile.extend({ address: z.string().trim().min(3).max(300) });
+const signup = credentials.extend(details.shape);
+const secure = process.env.NODE_ENV === "production";
+const cookie = secure ? "__Host-twiggy" : "twiggy";
+const options = {
+  httpOnly: true,
+  secure,
+  sameSite: "strict" as const,
+  path: "/",
+};
+const digest = (value: string) =>
+  passwordHash(value, { memoryCost: 19456, timeCost: 2, parallelism: 1 });
+const dummy = digest(randomUUID());
+
+export function accounts(db?: ReturnType<typeof database>) {
+  const router = express.Router();
+  router.use(cookieParser());
+  router.use((req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    if (!db) return res.status(503).json({ error: "Database required" });
+    if (
+      req.method !== "GET" &&
+      (!req.is("application/json") ||
+        (req.get("sec-fetch-site") &&
+          req.get("sec-fetch-site") !== "same-origin"))
+    )
+      return res.sendStatus(403);
+    next();
+  });
+  if (!db) return router;
+  const { sql } = db;
+  router.use(
+    "/auth",
+    rateLimit({
+      windowMs: 60000,
+      limit: 15,
+      standardHeaders: true,
+      legacyHeaders: false,
+      message: { error: "Please wait a minute before trying again." },
+    }),
+  );
+  router.post("/auth/signup", async (req, res) => {
+    const input = signup.safeParse(req.body);
+    if (!input.success)
+      return res
+        .status(400)
+        .json({ error: "Check email, password and delivery preferences." });
+    const { email, password, address, ...prefs } = input.data;
+    const token = randomUUID(),
+      id = randomUUID(),
+      encoded = await digest(password);
+    try {
+      await sql.begin(async (tx) => {
+        await tx`INSERT INTO twiggy_users(id,profile,token_hash) VALUES (${id},${tx.json(prefs)},${hash(token)})`;
+        await tx`INSERT INTO twiggy_accounts VALUES (${id},${email},${encoded},${address})`;
+      });
+    } catch (e) {
+      if (e instanceof Error && "code" in e && e.code === "23505")
+        return res
+          .status(409)
+          .json({ error: "Unable to register this email. Try signing in." });
+      throw e;
+    }
+    res
+      .cookie(cookie, token, options)
+      .status(201)
+      .json({ email, address, ...prefs });
+  });
+  router.post("/auth/login", async (req, res) => {
+    const input = credentials.safeParse(req.body);
+    if (!input.success) return res.sendStatus(401);
+    const { email, password } = input.data;
+    const [account] =
+      await sql`SELECT user_id,password_hash FROM twiggy_accounts WHERE email=${email}`;
+    const valid = await verify(
+      account?.password_hash ?? (await dummy),
+      password,
+    );
+    if (!account || !valid) return res.sendStatus(401);
+    const token = randomUUID();
+    await sql`UPDATE twiggy_users SET token_hash=${hash(token)},expires_at=now()+interval '24 hours',confirmation=NULL WHERE id=${account.user_id}`;
+    res.cookie(cookie, token, options).sendStatus(204);
+  });
+  router.use(async (req, res, next) => {
+    const token = req.cookies[cookie];
+    if (typeof token !== "string") return res.sendStatus(401);
+    res.locals.key = hash(token);
+    next();
+  });
+  router.post("/auth/logout", async (_, res) => {
+    await sql`UPDATE twiggy_users SET expires_at=now(),confirmation=NULL WHERE token_hash=${res.locals.key}`;
+    res.clearCookie(cookie, options).sendStatus(204);
+  });
+  router.get("/profile", async (_, res) => {
+    const [row] =
+      await sql`SELECT email,address,profile FROM twiggy_users u JOIN twiggy_accounts a ON u.id=a.user_id WHERE token_hash=${res.locals.key} AND expires_at>now()`;
+    if (!row) return res.sendStatus(401);
+    res.json({ email: row.email, address: row.address, ...row.profile });
+  });
+  router.put("/profile", async (req, res) => {
+    const input = details.safeParse(req.body);
+    if (!input.success)
+      return res.status(400).json({ error: "Invalid profile" });
+    const { address, ...prefs } = input.data;
+    const saved = await sql.begin(async (tx) => {
+      const [row] =
+        await tx`UPDATE twiggy_users u SET profile=${tx.json(prefs)},confirmation=NULL,
+      cart=CASE WHEN profile IS DISTINCT FROM ${tx.json(prefs)}::jsonb THEN '[]'::jsonb ELSE cart END
+      FROM twiggy_accounts a WHERE a.user_id=u.id AND token_hash=${res.locals.key} AND expires_at>now() RETURNING u.id,a.email`;
+      if (!row) return;
+      await tx`UPDATE twiggy_accounts SET address=${address} WHERE user_id=${row.id}`;
+      return { email: row.email, ...input.data };
+    });
+    if (!saved) return res.sendStatus(401);
+    res.json(saved);
+  });
+  return router;
+}

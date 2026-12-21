@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Twiggy Genie | Your account</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #fff8ed;
+      color: #242c20;
+      font: 16px system-ui;
+    }
+    main {
+      max-width: 600px;
+      margin: 5vh auto;
+      padding: 24px;
+    }
+    header {
+      font: bold 24px Georgia;
+      color: #a13312;
+      margin-bottom: 24px;
+    }
+    form {
+      background: white;
+      padding: clamp(16px, 5vw, 36px);
+      border-radius: 26px;
+      box-shadow: 0 12px 45px #56320910;
+    }
+    h1 {
+      font: bold 34px Georgia;
+      margin: 0 0 12px;
+    }
+    label {
+      display: block;
+      margin: 16px 0;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    input,
+    select,
+    button {
+      font: inherit;
+      padding: 13px;
+      width: 100%;
+      border: 1px solid #ccc8bc;
+      border-radius: 12px;
+      background: white;
+      color: inherit;
+      margin-top: 6px;
+      font-size: 16px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: bold;
+      background: #254531;
+      color: white;
+      border: none;
+    }
+    button:disabled {
+      opacity: 0.6;
+    }
+    #switch {
+      color: #97330d;
+      background: transparent;
+    }
+    small {
+      color: #606659;
+      font-weight: 400;
+    }
+    #status {
+      color: #97330d;
+    }
+    p {
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <main>
+    <header>✳ Twiggy Genie</header>
+    <form hidden>
+      <h1></h1>
+      <p id="identity"></p>
+      <section id="credentials">
+        <label
+          >Email<input
+            type="email"
+            autocomplete="email"
+            name="email"
+            required
+            maxlength="254"
+        /></label>
+        <label
+          >Password <small>12–128 characters</small
+          ><input
+            type="password"
+            name="password"
+            required
+            minlength="12"
+            maxlength="128"
+        /></label>
+      </section>
+      <section id="details">
+        <label
+          >Delivery address<input
+            autocomplete="street-address"
+            required
+            minlength="3"
+            maxlength="300"
+            name="address"
+        /></label>
+        <label
+          >City<input
+            autocomplete="address-level2"
+            name="city"
+            required
+            maxlength="80"
+            placeholder="Pune"
+        /></label>
+        <label
+          >Diet<select name="diet" required>
+            <option value="">Choose your diet</option>
+            <option value="veg">Vegetarian</option>
+            <option value="jain">Jain</option>
+            <option value="eggetarian">Eggetarian</option>
+            <option value="nonveg">Non-vegetarian</option>
+          </select></label
+        >
+        <label
+          >Allergens <small>Separate with commas</small
+          ><input name="allergens" placeholder="Peanuts, eggs"
+        /></label>
+        <label
+          >Default budget (₹)<input
+            name="budget"
+            required
+            type="number"
+            min="1"
+            max="1000000"
+            value="500"
+        /></label>
+        <small
+          >Changing your city, diet, allergens or budget clears your cart.
+          Saving resets checkout approval.</small
+        >
+      </section>
+      <p id="status" role="status"></p>
+      <button type="submit"></button>
+      <button type="button" id="switch"></button>
+    </form>
+  </main>
+  <script type="module" src="/account.js"></script>
+</html>

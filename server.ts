@@ -1,3 +1,5 @@
+import { accounts } from "./auth.ts";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -23,6 +25,8 @@ app.post("/api/eval/token", async (req, res) => {
   else users.set(hash(token), user(parsed.data));
   res.set("Cache-Control", "no-store").json({ token });
 });
+app.use("/api", accounts(db));
+app.use(express.static(fileURLToPath(new URL("./public", import.meta.url))));
 const num = z.number(),
   str = z.string(),
   bool = z.boolean();
@@ -172,5 +176,9 @@ app.post("/mcp", async (req, res) => {
   await transport.handleRequest(req, res, req.body);
 });
 app.all("/mcp", (_, res) => res.set("Allow", "POST").sendStatus(405));
+app.use(((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  res.status(err.status === 400 ? 400 : 500).json({ error: "Request failed" });
+}) as express.ErrorRequestHandler);
 export default app;
 if (import.meta.main) app.listen(3000, "127.0.0.1");

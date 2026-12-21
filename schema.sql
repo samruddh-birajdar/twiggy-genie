@@ -14,3 +14,11 @@ CREATE TABLE IF NOT EXISTS twiggy_orders (
   cancelled boolean NOT NULL DEFAULT false,
   PRIMARY KEY (user_id, id)
 );
+
+-- Evaluation users have no credentials or address.
+CREATE TABLE IF NOT EXISTS twiggy_accounts (
+  user_id uuid PRIMARY KEY REFERENCES twiggy_users(id) ON DELETE CASCADE,
+  email text UNIQUE NOT NULL CHECK (email = lower(email)),
+  password_hash text NOT NULL,
+  address text NOT NULL CHECK (length(address) BETWEEN 3 AND 300)
+);
