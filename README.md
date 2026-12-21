@@ -30,7 +30,7 @@ Use the returned token in the Authorization header as Bearer followed by a space
 
 All eight tools run against four synthetic dishes. No official data or official eval results yet. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Keep this server local.
 
-Pending work includes the full commerce API, official catalogue import, expanded Genie conversations, independent client verification and the 25+ intent evaluation.
+Pending work includes the full commerce API, official catalogue import, expanded Genie conversations and the 25+ intent evaluation.
 
 ## AI usage log
 
@@ -58,7 +58,7 @@ Session 5 — Codex added guest access and tested session isolation and revocati
 
 ## Live MCP verification
 
-On Linux or macOS, run `npm run test:live` after installing dependencies. This calls the public Vercel deployment with the official MCP TypeScript SDK client. Each run creates two synthetic evaluation users and places and cancels one simulated order. The test expects the Pune demo fixtures.
+On Linux or macOS, run `npm run test:live` after installing dependencies. This calls the public Vercel deployment with the official MCP TypeScript SDK client. Each run creates three synthetic evaluation users and tests normal and high-value simulated orders. The test expects the Pune demo fixtures.
 
 Session 6 — Codex extended the HTTP test and verified all eight tools against production. One integration scenario passed, including denied anonymous access, dietary and budget restrictions, checkout confirmation, replay rejection and isolation. This is separate from the organizer's intent evaluation.
 
@@ -115,3 +115,19 @@ Run npm run migrate before starting the updated app. Run `TEST_GUARDS=local node
 Try “Order something”, “dal”, “make it two”, “swap dal for something less spicy”, then “no”. Try “no peanuts” and remove the conflicting dish. Type “reset filters” to restore saved profile constraints. A chat limit such as “under ₹180” excludes a ₹180 total. Limits remain active across turns until reset or profile save.
 
 Session 13 — Codex implemented server-enforced limits, clarification, atomic replacement, decline invalidation and rotating high-value preview IDs. Tests use the synthetic Pune menu. Spice rankings and dish aliases need mapping when the organizer catalogue arrives. No official hidden-test score is implied.
+
+## Independent client verification
+
+On 21 December 2026, MCP Inspector CLI 2.20.0 connected to https://twiggy-genie-snowy.vercel.app/mcp over Streamable HTTP. All eight tools advertised object input and output schemas and were exercised successfully.
+
+Run from the repository root with Node 24 and npm.
+
+```sh
+npm exec --yes --package=@modelcontextprotocol/inspector@2.20.0 -- node scripts/inspect.mjs
+```
+
+The script runs Inspector as a separate executable for every MCP request. It uses no Twiggy server code or SDK client imports. It obtains two temporary evaluation tokens, writes a private temporary configuration and removes it on exit. No Groq or database credentials are required. This creates and cancels a simulated order on the live deployment.
+
+The Pune vegetarian profile excluded peanuts and had a ₹300 budget. Inspector listed dal, rejected poha, chicken and two dal portions, then previewed one dal at ₹180 including delivery. Invalid and reused confirmation IDs failed. A second profile saw an empty cart and could neither track nor cancel the first profile's order. The owner tracked and cancelled successfully. These assertions use the sample catalogue and must be updated after official import.
+
+Session 14 — Codex ran the independent Inspector check and documented its results. This checks interoperability separately from the official intent evaluation.
