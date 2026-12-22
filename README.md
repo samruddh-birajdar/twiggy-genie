@@ -139,3 +139,5 @@ The [organizer dataset](https://d2ufls9ug2ki79.cloudfront.net/uploaded/179783242
 To use address coordinates, append decimal latitude and longitude to the address, for example `MG Road, 12.9750, 77.6060`. API profiles can supply `location` with numeric `lat` and `lng`. Without coordinates, travel time is an estimate from the city centre.
 
 Session 15 — Codex integrated the v1 catalogue, adapted the menu, chat and Inspector examples and added catalogue and checkout regression tests. The 32 sample checks still use isolated fixtures and do not count towards M6.
+
+Session 16 — Codex added safe inline emphasis for streamed replies and tested follow-up selections against the Pune catalogue. Try “Add Pav Bhaji” then “the second one” with a fresh guest cart. Review the preview before approving.

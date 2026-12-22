@@ -173,3 +173,26 @@ test("travel time uses address coordinates and inclusive ETA", () => {
   assert.equal(eta(away, d), 14);
   assert.throws(() => commerce(away).edit(d.id, 1));
 });
+
+import { plan } from "./dialogue.ts";
+import { menuItem } from "./commerce.ts";
+test("duplicate dish choices support ordinals and recheck the current menu", () => {
+  const choices = visible({ ...p, city: "Pune" }).map(menuItem);
+  const result = plan("Add Pav Bhaji", choices, []);
+  assert.ok("question" in result);
+  assert.match(result.question, /D0101 .*Tadka Junction 5 .*₹143/);
+  assert.deepEqual(plan("the second one", choices, [], result.question), {
+    edit: { dishId: "D0104", quantity: 1 },
+  });
+  assert.ok(
+    "question" in
+      plan(
+        "second",
+        choices.filter((d) => d.id !== "D0104"),
+        [],
+        result.question,
+      ),
+  );
+  assert.ok(!("edit" in plan("second", choices, [])));
+  assert.ok(!("edit" in plan("avoid D0104", choices, [], result.question)));
+});

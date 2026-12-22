@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { menu, shop } from "./commerce.ts";
 
-const item = z.object({ id: z.string(), name: z.string(), price: z.number() });
+const item = z.object({
+  id: z.string(),
+  name: z.string(),
+  restaurant: z.string().optional(),
+  price: z.number(),
+});
 const line = item.extend({ quantity: z.number() });
 export const editSchema = z.strictObject({
   dishId: z.string(),
@@ -47,7 +52,8 @@ export function plan(
     ? explicit
     : items.filter((d) => s.includes(d.name.toLowerCase()));
   const matches = (id: string) => named.some((d) => d.id === id);
-  const answering = !!previous && /which (?:one )?dish.*add/i.test(previous);
+  const answering =
+    !!previous && /which (?:available |one )?dish.*add/i.test(previous);
   if (
     named.length === 1 &&
     (s === named[0].id.toLowerCase() || s === named[0].name.toLowerCase()) &&
@@ -60,6 +66,18 @@ export function plan(
       previous?.startsWith("Which replacement would")
     )
       return plan(priorRequest + " with " + s, items, lines);
+  }
+  // Only resolve ordinals against a list we just showed. Recheck eligibility.
+  const ordinal = /^(?:the )?(first|second|third|1|2|3)(?: one)?$/.exec(s);
+  if (ordinal && previous?.startsWith("Which dish ID should I add first?\n")) {
+    const index = ["first", "second", "third"].indexOf(ordinal[1]);
+    const choice = previous.split("\n").slice(1)[
+      index < 0 ? Number(ordinal[1]) - 1 : index
+    ];
+    const id = choice?.match(/^(D[0-9]{4}) /)?.[1];
+    if (!id || !items.some((d) => d.id === id))
+      return { question: "Which available dish ID should I add?" };
+    return { edit: { dishId: id, quantity: 1 } };
   }
   const change = /\b(swap|replace|instead of|switch)\b|badal/.test(s);
   const remove = /\b(remove|delete|hatao)\b/.test(s);
@@ -155,11 +173,21 @@ export function plan(
   if ((add || answering) && named.length > 1)
     return {
       question:
-        "Which dish ID should I add first? " +
+        "Which dish ID should I add first?\n" +
         named
           .slice(0, 3)
-          .map((d) => d.id + " (" + d.name + ")")
-          .join(", "),
+          .map((d) => {
+            const item = items.find((i) => i.id === d.id);
+            return (
+              d.id +
+              " · " +
+              d.name +
+              (item
+                ? " · " + (item.restaurant ?? "") + " · ₹" + item.price
+                : " · unavailable")
+            );
+          })
+          .join("\n"),
     };
   if (
     (add || answering) &&
@@ -172,7 +200,12 @@ export function plan(
     };
   if (named.length === 1 && /^add (?:one |1 )?d[0-9]{4}$/.test(s))
     return { edit: { dishId: named[0].id, quantity: 1 } };
-  if (answering && named.length === 1 && !add && s.split(" ").length <= 3)
+  if (
+    answering &&
+    named.length === 1 &&
+    !add &&
+    (s === named[0].id.toLowerCase() || s === named[0].name.toLowerCase())
+  )
     return { edit: { dishId: named[0].id, quantity: 1 } };
   return { readOnly: !add };
 }

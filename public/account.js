@@ -1,3 +1,4 @@
+import { renderReply } from "./reply.js";
 import { lang, resetVoice, speak } from "./voice.js?v=2";
 const $ = (selector) => document.querySelector(selector);
 const form = $("form"),
@@ -388,7 +389,8 @@ $("#send").onclick = () =>
             : "Chat unavailable. Try again shortly.",
         );
       const reader = r.body.pipeThrough(new TextDecoderStream()).getReader();
-      let buffer = "";
+      let buffer = "",
+        reply = "";
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -399,7 +401,10 @@ $("#send").onclick = () =>
           if (event.refreshOrders) stopTracking();
           if (event.tool) calls.push(event.tool);
           trace.textContent = calls.join(" → ");
-          if (event.text) response.textContent += event.text;
+          if (event.text) {
+            reply += event.text;
+            renderReply(response, reply);
+          }
           if (event.confirmationId) confirmationId = event.confirmationId;
           thread.scrollTop = thread.scrollHeight;
         }
