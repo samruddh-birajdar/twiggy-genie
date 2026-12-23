@@ -64,6 +64,7 @@ const dish = z.object({
   egg: bool,
   allergens: z.array(str),
   prep: num,
+  cuisine: str.optional(),
   restaurantId: str.optional(),
   restaurant: str.optional(),
   spice: num.optional(),
@@ -78,7 +79,7 @@ const receipt = z.object({
   blocked: bool.optional(),
 });
 const order = z.object({ orderId: str, status: str, receipt });
-function tools(token: string) {
+export function tools(token: string) {
   const server = new McpServer({ name: "twiggy", version: "0.1.0" });
   function tool<T extends z.ZodRawShape>(
     name: string,
@@ -163,7 +164,11 @@ function tools(token: string) {
       items: visible(
         u.p,
         restaurantId ?? u.c.view().lines[0]?.restaurantId,
-      ).map((d) => ({ ...menuItem(d), minutes: eta(u.p, d) })),
+      ).map((d) => ({
+        ...menuItem(d),
+        cuisine: stores.find((r) => r.id === d.restaurantId)?.cuisine,
+        minutes: eta(u.p, d),
+      })),
       suggestions: recommendations(u.p, u.c, Date.now(), restaurantId),
       budget: u.p.budget,
     }),

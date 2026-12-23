@@ -1,4 +1,4 @@
-import { renderReply } from "./reply.js";
+import { renderReply } from "./reply.js?v=2";
 import { lang, resetVoice, speak } from "./voice.js?v=2";
 const $ = (selector) => document.querySelector(selector);
 const form = $("form"),

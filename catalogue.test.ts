@@ -196,3 +196,35 @@ test("duplicate dish choices support ordinals and recheck the current menu", () 
   assert.ok(!("edit" in plan("second", choices, [])));
   assert.ok(!("edit" in plan("avoid D0104", choices, [], result.question)));
 });
+
+import { discover } from "./discovery.ts";
+import { parseLimits } from "./constraints.ts";
+test("discovery checks spice, quantity, delivery and diet filters", () => {
+  const options = [
+    {
+      id: "D0001",
+      restaurant: "Example",
+      name: "Example Dosa",
+      rating: 4.7,
+      minutes: 20,
+      price: 150,
+      spice: 4,
+      cuisine: "South Indian",
+    },
+  ];
+  assert.match(
+    discover("dosa for two", options, 330)!.question,
+    /₹330 .*Add 2 D0001/,
+  );
+  assert.match(discover("dosa for two", options, 329)!.question, /exceeds/);
+  assert.match(discover("something spicy", options, 180)!.question, /D0001/);
+  assert.doesNotMatch(
+    discover("something spicy", [{ ...options[0], spice: 3 }], 180)!.question,
+    /D0001/,
+  );
+  assert.equal(discover("never order dosa", options, 500), undefined);
+  assert.ok(parseLimits("gluten free").allergens?.includes("gluten"));
+  assert.deepEqual(plan("Add 2 D0001", options, []), {
+    edit: { dishId: "D0001", quantity: 2 },
+  });
+});

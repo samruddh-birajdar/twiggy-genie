@@ -198,6 +198,9 @@ export function plan(
       question:
         "That dish doesn’t fit the current filters. Would you like another option?",
     };
+  const exact = /^add ([1-9]\d?) d\d{4}$/.exec(s);
+  if (exact && named.length === 1)
+    return { edit: { dishId: named[0].id, quantity: Number(exact[1]) } };
   if (named.length === 1 && /^add (?:one |1 )?d[0-9]{4}$/.test(s))
     return { edit: { dishId: named[0].id, quantity: 1 } };
   if (

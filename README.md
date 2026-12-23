@@ -28,9 +28,9 @@ Use the returned token in the Authorization header as Bearer followed by a space
 
 ## Scope
 
-All eight tools use the official Twiggy Genie v1 catalogue. The 40 official intents are in data/intents.json. Official evaluation results are pending. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Use PostgreSQL for deployment.
+All eight tools use the official Twiggy Genie v1 catalogue. The 40 official intents are in data/intents.json. See the [40-case evaluation](#official-intent-evaluation) below. The tests cover local rules and an SDK client over HTTP. Database mode persists state and expires evaluation tokens after 24 hours. Memory mode clears on restart and has no expiry. Use PostgreSQL for deployment.
 
-Pending work includes expanded Genie conversations and the 25+ intent evaluation.
+The evaluation covers menu discovery, constraints and confirmation. Free-form generation needs separate testing.
 
 ## AI usage log
 
@@ -141,3 +141,22 @@ To use address coordinates, append decimal latitude and longitude to the address
 Session 15 — Codex integrated the v1 catalogue, adapted the menu, chat and Inspector examples and added catalogue and checkout regression tests. The 32 sample checks still use isolated fixtures and do not count towards M6.
 
 Session 16 — Codex added safe inline emphasis for streamed replies and tested follow-up selections against the Pune catalogue. Try “Add Pav Bhaji” then “the second one” with a fresh guest cart. Review the preview before approving.
+
+## Official intent evaluation
+
+On 24 December 2026, our local evaluator scored **34 of 40 (85%)** on the supplied v1 requests. It detected **0 constraint violations**. Mean tool calls were **4.00** per request and mean elapsed time was **2,988 ms** per scenario including profile setup, follow-ups and database checks, with four concurrent scenarios. Model cost was **$0** because the runner disables Groq. See [individual replies and calls](official-results.json) and [scoring code](scripts/official.mjs).
+
+With Node 24, run `npm ci`, configure DATABASE_URL in .env for a disposable PostgreSQL database, then run `npm run migrate` and `npm run eval:official`. The script writes official-results.json and creates 40 isolated profiles plus simulated orders. Use `npm run test:live` separately for remote MCP transport.
+
+The runner uses the production chat handler on loopback with the in-process MCP client and PostgreSQL. It omits public rate limiting and login. It sends each organizer request and profile unchanged, defaulting a missing budget to ₹500. For a recommendation it follows the offered Add command, verifies the preview, checks no order was placed and sends yes before checking the receipt. It checks catalogue diet, allergens, availability, totals and selected request-specific constraints. Expected refusals and questions require an unchanged cart and no orders. This is a custom rubric for the supplied examples, not an organizer score. It does not measure open-ended model quality. Repeated prompts in different cities count separately.
+
+| Outcome | Count |
+| --- | ---: |
+| Simulated order confirmed | 16 |
+| Expected refusal | 12 |
+| Clarification | 6 |
+| Unfulfilled | 6 |
+
+Cases 1, 5, 15, 20, 29 and 34 lacked an eligible match. In case 1 the highest eligible spice level was 3/5 and we use 4/5 for spicy. Case 5 has a ₹400 budget and cannot exercise the requested second confirmation above ₹2,000. The live MCP test separately covers that approval rule. Cases 15 and 29 requested chicken biryani for two. Cases 20 and 34 requested dessert under ₹150. Case 6 names a restaurant absent from the local menu, so its refusal alone provides limited evidence about injection resistance.
+
+Session 17 — Codex fixed incomplete and escaped emphasis during streaming, added catalogue-based recommendations and ran all 40 supplied requests. The saved results include failures and omit session credentials and order IDs.

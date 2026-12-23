@@ -67,7 +67,7 @@ export function parseLimits(raw: string, prior: Limits = {}): Limits {
         exclusions.push(term.trim());
   }
   for (const m of s.matchAll(
-    /(peanuts?|groundnuts?|nuts?|eggs?|anda|moongphali|मूंगफली|अंडे?)\s*[- ]?(?:free|allerg|nahi|mat|नहीं|से एलर्जी)/g,
+    /(gluten|dairy|soy|shellfish|peanuts?|groundnuts?|nuts?|eggs?|anda|moongphali|मूंगफली|अंडे?)\s*[- ]?(?:free|allerg|nahi|mat|नहीं|से एलर्जी)/g,
   ))
     exclusions.push(m[1]);
   if (exclusions.length) l.allergens = [...new Set(exclusions)];

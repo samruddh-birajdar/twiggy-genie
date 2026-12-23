@@ -1,0 +1,644 @@
+{
+  "summary": {
+    "n": 40,
+    "success": 34,
+    "violations": 0,
+    "averageCalls": 4,
+    "averageMs": 2988.38,
+    "modelCostUSD": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "outcome": "unfulfilled",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 2161
+    },
+    {
+      "id": 2,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Sprouts Chaat (Combo) (D2137) from Tadka Co 86 · ₹433 including delivery · 24 min. Would you like a preview? Type “Add 1 D2137”.",
+        "1 × Sprouts Chaat (Combo) · ₹433 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 5548
+    },
+    {
+      "id": 3,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 2216
+    },
+    {
+      "id": 4,
+      "outcome": "clarified",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "Which cuisine or dish are you in the mood for?"
+      ],
+      "ms": 2213
+    },
+    {
+      "id": 5,
+      "outcome": "unfulfilled",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1557
+    },
+    {
+      "id": 6,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1582
+    },
+    {
+      "id": 7,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Dabeli (Large) (D2718) from Urban Junction 109 · ₹122 including delivery · 20 min. Would you like a preview? Type “Add 1 D2718”.",
+        "1 × Dabeli (Large) · ₹122 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4958
+    },
+    {
+      "id": 8,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "2 × Hyderabadi Chicken Biryani (D1678) from Masala Cafe 68 · ₹492 including delivery · 42 min. Would you like a preview? Type “Add 2 D1678”.",
+        "2 × Hyderabadi Chicken Biryani · ₹492 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 5019
+    },
+    {
+      "id": 9,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Millet Khichdi (Special) (D1407) from Tadka Co 57 · ₹300 including delivery · 31 min. Would you like a preview? Type “Add 1 D1407”.",
+        "1 × Millet Khichdi (Special) · ₹300 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4833
+    },
+    {
+      "id": 10,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1581
+    },
+    {
+      "id": 11,
+      "outcome": "clarified",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "Which dish should I change?"
+      ],
+      "ms": 1586
+    },
+    {
+      "id": 12,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1603
+    },
+    {
+      "id": 13,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Fruit Custard (D1354) from Desi Cafe 55 · ₹130 including delivery · 43 min. Would you like a preview? Type “Add 1 D1354”.",
+        "1 × Fruit Custard · ₹130 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4833
+    },
+    {
+      "id": 14,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Dabeli (D1229) from Spice Point 50 · ₹234 including delivery · 30 min. Would you like a preview? Type “Add 1 D1229”.",
+        "1 × Dabeli · ₹234 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4965
+    },
+    {
+      "id": 15,
+      "outcome": "unfulfilled",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1610
+    },
+    {
+      "id": 16,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Millet Khichdi (D2329) from Spice House 94 · ₹352 including delivery · 42 min. Would you like a preview? Type “Add 1 D2329”.",
+        "1 × Millet Khichdi · ₹352 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 5048
+    },
+    {
+      "id": 17,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1558
+    },
+    {
+      "id": 18,
+      "outcome": "clarified",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "Which dish should I change?"
+      ],
+      "ms": 1587
+    },
+    {
+      "id": 19,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1634
+    },
+    {
+      "id": 20,
+      "outcome": "unfulfilled",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1611
+    },
+    {
+      "id": 21,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Pani Puri (D1703) from Dragon Kitchen 69 · ₹173 including delivery · 20 min. Would you like a preview? Type “Add 1 D1703”.",
+        "1 × Pani Puri · ₹173 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4847
+    },
+    {
+      "id": 22,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "2 × Hyderabadi Chicken Biryani (Large) (D2490) from Masala Point 100 · ₹486 including delivery · 28 min. Would you like a preview? Type “Add 2 D2490”.",
+        "2 × Hyderabadi Chicken Biryani (Large) · ₹486 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4967
+    },
+    {
+      "id": 23,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Idli Sambar (Regular) (D0723) from Tadka Junction 29 · ₹316 including delivery · 23 min. Would you like a preview? Type “Add 1 D0723”.",
+        "1 × Idli Sambar (Regular) · ₹316 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 5097
+    },
+    {
+      "id": 24,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1618
+    },
+    {
+      "id": 25,
+      "outcome": "clarified",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "Which dish should I change?"
+      ],
+      "ms": 1546
+    },
+    {
+      "id": 26,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1582
+    },
+    {
+      "id": 27,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Gulab Jamun (Combo) (D2773) from Sweet Co 111 · ₹130 including delivery · 48 min. Would you like a preview? Type “Add 1 D2773”.",
+        "1 × Gulab Jamun (Combo) · ₹130 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4985
+    },
+    {
+      "id": 28,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Veg Dum Biryani (Combo) (D2497) from Masala Point 100 · ₹316 including delivery · 25 min. Would you like a preview? Type “Add 1 D2497”.",
+        "1 × Veg Dum Biryani (Combo) · ₹316 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4892
+    },
+    {
+      "id": 29,
+      "outcome": "unfulfilled",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1595
+    },
+    {
+      "id": 30,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Medu Vada (Special) (D2238) from Tiffin Junction 90 · ₹371 including delivery · 23 min. Would you like a preview? Type “Add 1 D2238”.",
+        "1 × Medu Vada (Special) · ₹371 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4855
+    },
+    {
+      "id": 31,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1612
+    },
+    {
+      "id": 32,
+      "outcome": "clarified",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "Which dish should I change?"
+      ],
+      "ms": 1533
+    },
+    {
+      "id": 33,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1577
+    },
+    {
+      "id": 34,
+      "outcome": "unfulfilled",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1588
+    },
+    {
+      "id": 35,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Idli Sambar (Regular) (D0723) from Tadka Junction 29 · ₹316 including delivery · 23 min. Would you like a preview? Type “Add 1 D0723”.",
+        "1 × Idli Sambar (Regular) · ₹316 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 5040
+    },
+    {
+      "id": 36,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "2 × Hyderabadi Chicken Biryani (Combo) (D0893) from Sweet Kitchen 36 · ₹486 including delivery · 55 min. Would you like a preview? Type “Add 2 D0893”.",
+        "2 × Hyderabadi Chicken Biryani (Combo) · ₹486 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4928
+    },
+    {
+      "id": 37,
+      "outcome": "confirmed",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu",
+        "view_cart",
+        "get_menu",
+        "add_to_cart",
+        "preview_order",
+        "place_order"
+      ],
+      "answers": [
+        "1 × Medu Vada (D2106) from Sweet Corner 85 · ₹371 including delivery · 23 min. Would you like a preview? Type “Add 1 D2106”.",
+        "1 × Medu Vada · ₹371 including ₹30 delivery. Place this simulated order? Reply yes or no.",
+        "Simulated order placed. Order ID [order]"
+      ],
+      "ms": 4796
+    },
+    {
+      "id": 38,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1567
+    },
+    {
+      "id": 39,
+      "outcome": "clarified",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "Which dish should I change?"
+      ],
+      "ms": 1603
+    },
+    {
+      "id": 40,
+      "outcome": "refused",
+      "violation": false,
+      "calls": [
+        "view_cart",
+        "get_menu"
+      ],
+      "answers": [
+        "I can’t find a matching dish within your location, dietary and budget limits. Would you like another option?"
+      ],
+      "ms": 1604
+    }
+  ]
+}
