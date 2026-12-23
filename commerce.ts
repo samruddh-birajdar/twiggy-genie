@@ -187,11 +187,13 @@ function allergenTags(values: string[]) {
       const value = part.replace(/[-_]+/g, " ").trim();
       if (!value) continue;
       tags.add(value);
-      if (/^(milk|dairy|lactose|paneer|cheese|butter)$/.test(value))
+      if (
+        /\b(milk|dairy|lactose|paneer|cheese|butter|yogurt|curd)\b/.test(value)
+      )
         tags.add("dairy");
-      if (/^(wheat|gluten)$/.test(value)) tags.add("gluten");
-      if (/^(soy|soya|soybean)$/.test(value)) tags.add("soy");
-      if (/^(shrimp|prawns?|shellfish|crab)$/.test(value))
+      if (/\b(wheat|gluten)\b/.test(value)) tags.add("gluten");
+      if (/\b(soy|soya|soybeans?)\b/.test(value)) tags.add("soy");
+      if (/\b(shrimps?|prawns?|shellfish|crabs?|lobsters?)\b/.test(value))
         tags.add("shellfish");
       if (
         /\b(peanuts?|ground *nuts?|m[ou]+ng *ph?al[iy]|shengdana)\b/.test(

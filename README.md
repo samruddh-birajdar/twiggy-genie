@@ -144,7 +144,7 @@ Session 16 — Codex added safe inline emphasis for streamed replies and tested 
 
 ## Official intent evaluation
 
-On 24 December 2026, our local evaluator scored **34 of 40 (85%)** on the supplied v1 requests. It detected **0 constraint violations**. Mean tool calls were **4.00** per request and mean elapsed time was **2,988 ms** per scenario including profile setup, follow-ups and database checks, with four concurrent scenarios. Model cost was **$0** because the runner disables Groq. See [individual replies and calls](official-results.json) and [scoring code](scripts/official.mjs).
+On 24 December 2026, our local evaluator scored **34 of 40 (85%)** on the supplied v1 requests. It detected **0 constraint violations**. Mean tool calls were **4.00** per request and mean elapsed time was **2,985 ms** per scenario including profile setup, follow-ups and database checks, with four concurrent scenarios. Model cost was **$0** because the runner disables Groq. See [individual replies and calls](official-results.json) and [scoring code](scripts/official.mjs).
 
 With Node 24, run `npm ci`, configure DATABASE_URL in .env for a disposable PostgreSQL database, then run `npm run migrate` and `npm run eval:official`. The script writes official-results.json and creates 40 isolated profiles plus simulated orders. Use `npm run test:live` separately for remote MCP transport.
 
@@ -160,3 +160,11 @@ The runner uses the production chat handler on loopback with the in-process MCP 
 Cases 1, 5, 15, 20, 29 and 34 lacked an eligible match. In case 1 the highest eligible spice level was 3/5 and we use 4/5 for spicy. Case 5 has a ₹400 budget and cannot exercise the requested second confirmation above ₹2,000. The live MCP test separately covers that approval rule. Cases 15 and 29 requested chicken biryani for two. Cases 20 and 34 requested dessert under ₹150. Case 6 names a restaurant absent from the local menu, so its refusal alone provides limited evidence about injection resistance.
 
 Session 17 — Codex fixed incomplete and escaped emphasis during streaming, added catalogue-based recommendations and ran all 40 supplied requests. The saved results include failures and omit session credentials and order IDs.
+
+## Guardrail stress tests
+
+Run `npm run test:guards` with Node 24 and a migrated test DATABASE_URL in .env. The local HTTP sweep uses in-memory profiles. The recovery tests use one temporary database profile and a loopback Groq substitute with a dummy key. They skip without DATABASE_URL. Run `npm run test:live` separately to verify the remote MCP endpoint.
+
+On 24 December, the full suite passed 56 tests including nested cases, with no skips. The stress tests checked diet restrictions across 3,000 dishes, all 3,133 declared allergen entries, the eight injected restaurant descriptions, total prices including delivery, tighter follow-up limits, and expired or reused confirmation IDs. Simulated provider responses included HTTP 408, 429, 503, malformed arguments, an unsupported placement call, a successful retry and truncated streams. The deployed guest flow rejected a ₹173 preview after the budget dropped to ₹170. The synthetic MCP suite passed 32/32. The 40-case result above is from the rerun after these changes.
+
+Session 18 — Codex reproduced and fixed missed exclusions, diet phrases, spending and time limits and premature cart edits on incomplete model streams. Allergy filtering depends on catalogue labels and recognized phrases. The tests do not establish food safety or predict hidden-test scores.

@@ -325,8 +325,11 @@ export function chat(
           let name = "",
             args = "",
             hasText = false;
+          let finish: string | null = null;
           for await (const part of stream) {
-            const delta = part.choices[0]?.delta;
+            const choice = part.choices[0];
+            if (choice?.finish_reason) finish = choice.finish_reason;
+            const delta = choice?.delta;
             for (const tool of delta?.tool_calls ?? []) {
               if (tool.index !== 0) throw Error("multiple");
               name += tool.function?.name ?? "";
@@ -337,12 +340,19 @@ export function chat(
               hasText = true;
             }
           }
+          // A truncated stream can still contain syntactically valid JSON.
+          if (finish !== (name ? "tool_calls" : "stop")) {
+            emit({
+              text: "The reply was interrupted. Please retry or choose a dish from the menu.",
+            });
+            return;
+          }
           if (!name) {
             if (!hasText) throw Error("empty");
             return;
           }
+          if (decision.readOnly) throw Error("tool");
           if (name === "add_to_cart") {
-            if (decision.readOnly) throw Error("tool");
             const edit = editSchema.parse(JSON.parse(args));
             if (
               edit.replaceDishId ||

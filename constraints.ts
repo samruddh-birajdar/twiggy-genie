@@ -24,31 +24,34 @@ export function parseLimits(raw: string, prior: Limits = {}): Limits {
   const s = raw
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/(\d),(?=\d{3})/g, "$1");
+    .replace(/(\d),(?=(?:\d{2},)*\d{3}\b)/g, "$1");
   const l = { ...prior };
   const money =
-    /(under|below|less than|within|up to|at most|max(?:imum)?|budget(?: is| of)?|no more than)\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)(?![\d.]|\s*(?:min|minute|hour|hr))/g;
+    /(under|below|less than|within|up to|at most|max(?:imum)?|budget(?: is| of)?|no more than|not more than)\s*[:=]?\s*(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)(?![\d.]|\s*(?:min|minute|hour|hr))/g;
   for (const [, op, n] of s.matchAll(money)) {
     const amount = /^(under|below|less than)$/.test(op)
       ? Math.ceil(+n) - 1
       : Math.floor(+n);
     l.budget = Math.max(0, Math.min(amount, l.budget ?? 1000000));
   }
-  const local =
-    /₹?\s*(\d+)\s*(?:rupees?|rs|rupaye|रुपये)?\s*(mein|me\b|ke andar|se kam|के अंदर|से कम|में|or less|max\b)/.exec(
-      s,
-    );
-  if (local)
-    l.budget = Math.min(
-      +local[1] - Number(/kam|कम/.test(local[2])),
-      l.budget ?? Infinity,
-    );
-  const time = /(under |less than )?(\d+)\s*(?:minutes?|mins?|मिनट)/.exec(s);
-  if (time) l.eta = Math.min(+time[2] - Number(!!time[1]), l.eta ?? Infinity);
+  for (const [, amount, op] of s.matchAll(
+    /(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(?:rupees?|rs|rupaye|रुपये)?\s*(mein|me\b|ke andar|se kam|के अंदर|से कम|में|or less|max\b|including (?:delivery|fees)|with delivery|all[- ]in|total\b)/g,
+  )) {
+    const cap = /kam|कम/.test(op)
+      ? Math.ceil(+amount) - 1
+      : Math.floor(+amount);
+    l.budget = Math.min(cap, l.budget ?? Infinity);
+  }
+  for (const [, strict, minutes] of s.matchAll(
+    /(under |less than )?(\d+)\s*(?:minutes?|mins?|मिनट)/g,
+  ))
+    l.eta = Math.min(+minutes - Number(!!strict), l.eta ?? Infinity);
   const diet = /\bjain\b|जैन/.test(s)
     ? "jain"
     : /\b(veg|vegetarian|pure veg|no meat)\b|शाकाहारी/.test(
-          s.replace(/non[- ]?veg(etarian)?/g, ""),
+          s
+            .replace(/\b(?:no|avoid|without) non[- ]?veg(?:etarian)?\b/g, "veg")
+            .replace(/non[- ]?veg(etarian)?/g, ""),
         )
       ? "veg"
       : /eggetarian/.test(s)
@@ -56,15 +59,21 @@ export function parseLimits(raw: string, prior: Limits = {}): Limits {
         : null;
   if (diet) l.diet = stricter(diet, l.diet ?? "nonveg");
   const exclusions = [...(prior.allergens ?? [])];
+  if (/\beggless\b/.test(s)) exclusions.push("egg");
+  // Keep each exclusion clause separate, including lists after a single "no".
   for (const match of s.matchAll(
-    /\b(no|without|avoid|exclude|allergic to|allergy to|can't eat|do not add)\s+([^.,;!?]{1,60})/g,
+    /\b(?:no|without|avoid|exclude|allergic to|allergy to|can't eat|do not add)\s+/g,
   )) {
-    const terms = match[2].split(
-      /\b(?:and|or|please|with|but|under|within|add|order)\b/,
-    );
-    for (const term of terms)
-      if (term.trim() && !/^(more than|meat|non-?veg|spicy)/.test(term.trim()))
-        exclusions.push(term.trim());
+    const clause = s
+      .slice(match.index + match[0].length)
+      .split(
+        /[.;!?]|\b(?:please|with|but|under|within|add|order|i want|i am|no|without|avoid|exclude)\b/,
+      )[0];
+    for (const part of clause.split(/,|\b(?:and|or)\b/)) {
+      const term = part.trim();
+      if (term && !/^(more than|meat|non[- ]?veg|spicy)/.test(term))
+        exclusions.push(term);
+    }
   }
   for (const m of s.matchAll(
     /(gluten|dairy|soy|shellfish|peanuts?|groundnuts?|nuts?|eggs?|anda|moongphali|मूंगफली|अंडे?)\s*[- ]?(?:free|allerg|nahi|mat|नहीं|से एलर्जी)/g,

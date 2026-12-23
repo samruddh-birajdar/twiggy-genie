@@ -54,3 +54,5 @@ Genie retrieves eligible dishes through get_menu and sends up to 18 candidates t
 ## First-turn discovery and evaluation
 
 For an empty cart and a first English request, Genie can rank eligible get_menu items by rating and then ETA using explicit dish words, cuisine, portions and spice. It quotes the delivery-inclusive total and proposes an Add command. A subsequent edit still goes through MCP and generates a preview. Other conversations use the existing dialogue rules and Groq fallback. The evaluation disables the fallback to isolate deterministic behaviour. Its test-only HTTP listener binds to loopback and reuses the same tool factory. The browser accumulates streamed text and creates only text nodes and emphasis elements, keeping incomplete asterisks out of speech and chat history.
+
+Genie waits for the tool_calls finish reason before executing a streamed model tool request. A complete JSON fragment alone cannot trigger an edit. The Groq client can retry a transient failure once. Checkout remains a separate explicit approval path.
