@@ -2,14 +2,33 @@
 
 ```mermaid
 flowchart LR
-  Client -->|POST /api/eval/token| Express
-  Client -->|Bearer token on /mcp| Express
-  Express --> SDK[MCP tools]
-  SDK --> Commerce
-  Commerce --> Cart
-  Commerce --> Orders
-  Commerce --> Catalogue[Official v1 JSON]
+  Browser[Guest or account] -->|Session cookie| Web[Express web API]
+  Web -->|Chat| Genie
+  Genie -->|Free-form requests| Groq
+  Genie -->|In-process MCP client| Tools
+  Assistant[External assistant] -->|POST /api/eval/token| Auth[Profile and token]
+  Assistant -->|Bearer token| Remote[POST /mcp]
+  Remote -->|Streamable HTTP| Tools[Shared MCP tool factory]
+  Tools --> Commerce
+  Web -->|Menu and cart panel| Commerce
+  Commerce --> Catalogue[Read-only v1 JSON]
+  Auth --> DB[(PostgreSQL)]
+  Commerce -->|Per-user transactions| DB
 ```
+
+## Data model
+
+The [migration](schema.sql) defines three tables. The catalogue stays in versioned JSON so a new deployment serves the same IDs without an import job.
+
+| Table | Key | Responsibility |
+| --- | --- | --- |
+| `twiggy_users` | `id` | Unique token digest, expiry, saved profile, conversation limits, cart and pending approval |
+| `twiggy_accounts` | `user_id` | Optional one-to-one account, unique email, password hash or guest marker, delivery address |
+| `twiggy_orders` | `user_id, id` | Many orders per user, creation time, cancellation flag and receipt snapshot |
+
+Both foreign keys cascade on user deletion. An evaluation profile needs only a user row. A guest gets an account row with a generated address under `guest.invalid` for the email field and a non-login marker.
+
+## Checkout and isolation
 
 Each token selects one profile, cart, outstanding preview and order map. Tools never accept a user ID. A cart maps dish IDs to absolute quantities. Orders keep a receipt and creation timestamp. Status advances one stage per minute when read. Cancellation stops when preparation begins.
 
@@ -19,7 +38,7 @@ With DATABASE_URL configured, twiggy_users stores a profile, hashed bearer token
 
 ## Accounts
 
-twiggy_accounts references twiggy_users one-to-one. Only registered users have a normalized unique email, Argon2id password hash and delivery address. Evaluation profiles have no login. Signup inserts both rows atomically. Login rotates the single 24-hour session and clears any pending preview. The browser gets a session-only HttpOnly SameSite Strict cookie, Secure in production. The server stores a digest of the random token. Logout expires it. Profile updates use the session identity, invalidate previews and clear the cart if commerce preferences change. Address-only edits preserve items. Throttling is per process.
+twiggy_accounts references twiggy_users one-to-one. Registered users sign in with a normalized email and an Argon2id password hash. Evaluation profiles have no login. Signup inserts both rows atomically. Login rotates the single 24-hour session and clears any pending preview. The browser gets a session-only HttpOnly SameSite Strict cookie, Secure in production. The server stores a digest of the random token. Logout expires it. Profile updates use the session identity, invalidate previews and clear the cart if commerce preferences change. Address-only edits preserve items. Throttling is per process.
 
 ## Genie
 

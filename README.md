@@ -1,18 +1,46 @@
 # Twiggy Genie
 
-Food ordering simulator for India AI Open. Use Node 24.12 or later on the 24.x line.
+Twiggy Genie lets you find food, edit a cart and confirm a simulated order in chat. External assistants and the web app share the same eight MCP tools. No payment or real delivery takes place.
 
-Run `npm ci`, `npm run check`, `npm test`, then `npm start`. The memory demo needs no credentials. Accounts require PostgreSQL.
+**[Try the live app](https://twiggy-genie-snowy.vercel.app/) · [Architecture](ARCHITECTURE.md) · [20-minute walkthrough](WALKTHROUGH.md) · [Evaluation results](official-results.json)**
+
+## Reviewer quick start
+
+Choose **Try as guest** in a fresh browser window. Each guest gets an isolated Pune vegetarian profile with a ₹500 budget. No shared password is required.
+
+1. Send `Add D0101`. Check the tool trace and the Pav Bhaji preview for ₹143 plus ₹30 delivery.
+2. Send `make it two`. The total should become ₹316 with delivery charged once.
+3. Reply `no`. The cart stays editable and no order is placed. Ask for `Preview cart` to get a new approval request.
+4. Reply `yes` to the new preview to try simulated tracking. Cancel before preparation begins.
+
+For an external client, use Streamable HTTP at `https://twiggy-genie-snowy.vercel.app/mcp`. Follow [Try a checkout](#try-a-checkout) using the same deployment origin for both token creation and MCP calls.
+
+## Feature status
+
+| Requirement | Implementation and verification |
+| --- | --- |
+| M1 · Identity | Guest and password accounts, saved profile and per-user isolation. [Account tests](auth.test.ts) |
+| M2 · Commerce | Six cities, 120 restaurants, 3,000 dishes, ETA estimates, cart and simulated lifecycle. [Catalogue tests](catalogue.test.ts) |
+| M3 · MCP | Eight typed tools with bearer authentication and expiring approvals. [Independent Inspector client](scripts/inspect.mjs) |
+| M4 · Agent | Streaming replies, tool trace, clarification, cart edits and explicit approval. [Chat tests](genie.test.ts) |
+| M5 · Guardrails | Dietary restrictions, allergens, budget, injection filtering and double approval. [Stress tests](stress.test.mjs) |
+| M6 · Evaluation | [34 of 40 supplied cases passed](#official-intent-evaluation) under our deterministic rubric. Six requests remained unfulfilled. |
+
+## Local setup
+
+Use Node 24.12 or later on the 24.x line. Run `npm ci`, `npm run check` and `npm test`. For MCP-only testing, run `npm start` without credentials. In-memory users disappear on restart.
+
+For the **web app**, configure PostgreSQL below and set `GROQ_API_KEY` in the same private .env for free-form chat and transcription. After migration run `npm start` and open [localhost](http://127.0.0.1:3000/). The [environment template](.env.example) lists both variables.
 
 ## Neon PostgreSQL
 
-Copy .env.example to .env and set DATABASE_URL privately to the pooled PostgreSQL URL for a dedicated Neon project. Run `npm run migrate` once before `npm start`. The migration creates two tables if absent. Never commit .env. Without a URL the server uses volatile demo storage.
+Copy .env.example to .env and set DATABASE_URL privately to the pooled PostgreSQL URL for a dedicated Neon project. Run `npm run migrate` once before `npm start`. The migration creates three tables if absent and adds chat_limits to twiggy_users. Never commit .env. Without a URL the server uses volatile demo storage.
 
 For database tests, export DATABASE_URL pointing to a disposable test database, run `npm run migrate` and `npm test`. Tests create synthetic users and orders. The test runner ignores .env unless explicitly loaded. Without an exported URL the persistence test skips.
 
 ## Try a checkout
 
-Create a fresh demo account with this request.
+Create an isolated evaluation profile with this request. Keep its bearer token private.
 
 ```sh
 curl -s http://127.0.0.1:3000/api/eval/token -H 'Content-Type: application/json' \
@@ -33,6 +61,8 @@ All eight tools use the official Twiggy Genie v1 catalogue. The 40 official inte
 The evaluation covers menu discovery, constraints and confirmation. Free-form generation needs separate testing.
 
 ## AI usage log
+
+Session notes continue under the relevant feature headings below.
 
 Session 1 — Codex reviewed the portal brief, drafted the TypeScript prototype, synthetic fixtures, tests and documentation, and ran local checks. Review the checkout rules before submission.
 
@@ -168,3 +198,5 @@ Run `npm run test:guards` with Node 24 and a migrated test DATABASE_URL in .env.
 On 24 December, the full suite passed 56 tests including nested cases, with no skips. The stress tests checked diet restrictions across 3,000 dishes, all 3,133 declared allergen entries, the eight injected restaurant descriptions, total prices including delivery, tighter follow-up limits, and expired or reused confirmation IDs. Simulated provider responses included HTTP 408, 429, 503, malformed arguments, an unsupported placement call, a successful retry and truncated streams. The deployed guest flow rejected a ₹173 preview after the budget dropped to ₹170. The synthetic MCP suite passed 32/32. The 40-case result above is from the rerun after these changes.
 
 Session 18 — Codex reproduced and fixed missed exclusions, diet phrases, spending and time limits and premature cart edits on incomplete model streams. Allergy filtering depends on catalogue labels and recognized phrases. The tests do not establish food safety or predict hidden-test scores.
+
+Session 19 — Codex checked the reviewer setup against the schema and npm scripts, mapped the six requirements to tests and drafted a timed walkthrough.
