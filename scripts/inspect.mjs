@@ -98,14 +98,24 @@ try {
     ),
   );
   const a = (name, params) => inspect("a", name, params);
-  const restaurants = await a("search_restaurants", {
-    veg: true,
-    maxEta: 30,
-    maxPrice: 500,
-  });
-  assert.ok(
-    restaurants.structuredContent.restaurants.some((r) => r.id === "R001"),
+  // Official R001 starts at 35 minutes from the default Bengaluru location.
+  const fastest = Math.min(
+    ...menu.structuredContent.items.map((d) => d.minutes),
   );
+  assert.equal(fastest, 35);
+  async function search(maxEta) {
+    const result = await a("search_restaurants", {
+      veg: true,
+      maxEta,
+      maxPrice: 500,
+    });
+    const rows = result.structuredContent.restaurants;
+    assert.ok(rows.length > 0);
+    assert.ok(rows.every((r) => r.etaMinutes <= maxEta));
+    return rows.find((r) => r.id === "R001");
+  }
+  assert.equal(await search(30), undefined);
+  assert.equal((await search(fastest))?.etaMinutes, fastest);
   for (const [dishId, quantity] of [
     ["D0010", 1],
     ["D0002", 1],

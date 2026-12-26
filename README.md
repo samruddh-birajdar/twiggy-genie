@@ -148,6 +148,8 @@ Session 13 — Codex implemented server-enforced limits, clarification, atomic r
 
 ## Independent client verification
 
+On 26 December 2026, Inspector CLI 2.20.0 passed all eight tools on the public deployment with the official catalogue. For a Bengaluru vegetarian profile excluding peanuts with a ₹500 budget, the fastest eligible item at R001 took 35 minutes. The test checks that R001 is absent at a 30-minute limit and present at 35. It also checks blocked dishes, the ₹373 preview, approval replay, isolation between two users, tracking and cancellation.
+
 On 21 December 2026, MCP Inspector CLI 2.20.0 connected to https://twiggy-genie-snowy.vercel.app/mcp over Streamable HTTP. All eight tools advertised object input and output schemas and were exercised successfully.
 
 Run from the repository root with Node 24 and npm.
@@ -200,3 +202,5 @@ On 24 December, the full suite passed 56 tests including nested cases, with no s
 Session 18 — Codex reproduced and fixed missed exclusions, diet phrases, spending and time limits and premature cart edits on incomplete model streams. Allergy filtering depends on catalogue labels and recognized phrases. The tests do not establish food safety or predict hidden-test scores.
 
 Session 19 — Codex checked the reviewer setup against the schema and npm scripts, mapped the six requirements to tests and drafted a timed walkthrough.
+
+Session 20 — Codex tested the public guest walkthrough from sign-in through cancellation, ran all 56 local tests and the deployed SDK checkout, then corrected the Inspector ETA assertion and reran the independent client. The application’s ETA calculation was unchanged.
